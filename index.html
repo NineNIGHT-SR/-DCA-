@@ -124,6 +124,55 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+
+    /* โหมดแก้ไขเลย์เอาต์อิสระ */
+    .layout-editing .widget-card {
+      outline: 2px dashed rgba(16, 185, 129, 0.55);
+      outline-offset: -2px;
+      position: relative;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+    .layout-editing .widget-card:hover {
+      outline-color: #10b981;
+      box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.18);
+    }
+    .layout-editing .widget-card.is-dragging {
+      opacity: 0.45;
+      transform: scale(0.985);
+      outline: 2px solid #f59e0b;
+    }
+    .layout-editing .widget-card.drag-over-target {
+      outline: 3px solid #10b981;
+      background-color: rgba(16, 185, 129, 0.06);
+    }
+    .widget-drag-handle {
+      cursor: grab;
+      touch-action: none;
+    }
+    .widget-drag-handle:active {
+      cursor: grabbing;
+    }
+    .widget-resize-handle {
+      touch-action: none;
+    }
+    .widget-collapsed .widget-body {
+      display: none !important;
+    }
+
+    /* โหมดลากวางอิสระทุกพิกัด (Free Canvas X/Y) */
+    @media (min-width: 1024px) {
+      #customWidgetsGrid.free-canvas-active {
+        display: block !important;
+        position: relative;
+        width: 100%;
+      }
+      #customWidgetsGrid.free-canvas-active .widget-card {
+        position: absolute !important;
+        margin: 0 !important;
+        box-sizing: border-box;
+      }
+    }
   </style>
 </head>
 <body class="dark bg-slate-950 text-slate-100 min-h-screen transition-colors duration-200 pb-20 lg:pb-6">
@@ -230,6 +279,31 @@
     </div>
   </div>
 
+  <!-- หน้าต่างยืนยันการลบหุ้น (Custom Confirm Modal แทน alert/confirm) -->
+  <div id="confirmDeleteStockModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 flex items-center justify-center border border-rose-500/30">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+        </svg>
+      </div>
+      <div>
+        <h3 class="text-base font-heading font-bold text-slate-900 dark:text-white">ยืนยันการลบหุ้นออกจากพอร์ต</h3>
+        <p id="confirmDeleteStockDesc" class="mt-1.5 text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          คุณต้องการลบหุ้นนี้ใช่หรือไม่?
+        </p>
+      </div>
+      <div class="flex items-center justify-center gap-2.5 pt-1">
+        <button id="cancelDeleteStockBtn" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer">
+          ยกเลิก
+        </button>
+        <button id="confirmDeleteStockBtn" type="button" class="flex-1 py-2.5 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm cursor-pointer">
+          ยืนยันการลบ
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- หน้าต่างซิงค์ข้อมูลข้ามอุปกรณ์ (คอม <-> Samsung Galaxy S23 Ultra) -->
   <div id="syncDeviceModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
     <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
@@ -262,16 +336,16 @@
 
   <!-- แถบส่วนหัวหลัก (Header) -->
   <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+    <div class="w-full max-w-none mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
       <div class="flex items-center justify-between gap-2.5 min-w-0">
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-heading font-bold text-base sm:text-lg shadow-sm shrink-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center font-heading font-bold text-base sm:text-lg shadow-sm shrink-0">
             ฿
           </div>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h1 class="text-sm sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
-                พอร์ตปันผล QQQI + SPYI + SCHD & DCA
+              <h1 id="headerMainTitle" class="text-sm sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                พอร์ตปันผล & Step-Up DCA ส่วนตัว
               </h1>
               <span id="autoSaveBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -279,7 +353,7 @@
               </span>
             </div>
             <p class="text-[11px] sm:text-sm text-slate-500 dark:text-slate-400 truncate">
-              โหมด Pure Dividend Cash Flow (ตัดราคาหุ้นขึ้นลงออก 0%) ดูเงินสดทบต้นเพียวๆ
+              โหมด Pure Dividend Cash Flow (ตัดราคาหุ้นขึ้นลงออก 0%) เพิ่ม-ลบหุ้นได้อิสระ
             </p>
           </div>
         </div>
@@ -287,6 +361,20 @@
 
       <!-- ปุ่มเครื่องมือเลื่อนแนวนอนได้ลื่นๆ บนมือถือ -->
       <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
+        <button
+          id="toggleStockManageBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition cursor-pointer shrink-0"
+        >
+          จัดการหุ้น (เพิ่ม/ลบ)
+        </button>
+        <button
+          id="toggleLayoutEditBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 dark:hover:bg-amber-900/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition cursor-pointer shrink-0"
+        >
+          จัดเลย์เอาต์
+        </button>
         <button
           id="openSyncModalBtn"
           type="button"
@@ -328,7 +416,37 @@
   </header>
 
   <!-- พื้นที่เนื้อหาหลัก -->
-  <main class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+  <main id="mainDashboardRoot" class="w-full max-w-none mx-auto px-3.5 sm:px-6 lg:px-8 2xl:px-10 py-4 sm:py-6 space-y-5 sm:space-y-6">
+    <!-- แถบเครื่องมือโหมดจัดเลย์เอาต์ (แสดงเมื่อเปิดโหมดจัดเลย์เอาต์) -->
+    <section id="layoutEditorBanner" class="hidden rounded-2xl bg-amber-500/15 border border-amber-500/40 p-3.5 sm:p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="space-y-0.5">
+        <h2 class="text-xs sm:text-sm font-heading font-bold text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+          <span>โหมดจัดเลย์เอาต์ (เลือกได้ทั้งแบบจัดตารางอัตโนมัติ และลากวางอิสระทุกพิกัด)</span>
+        </h2>
+        <p id="layoutModeHintText" class="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+          จับที่แถบ <strong>⋮⋮ ลากย้ายตำแหน่ง</strong> เพื่อลากสลับที่ หรือดึงที่ <strong>มุมขวาล่างของการ์ด</strong> เพื่อยืด-หดขนาดได้เลย ระบบบันทึกอัตโนมัติทั้งคอมและมือถือ
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <!-- ตัวสลับรูปแบบเลย์เอาต์: จัดตารางอัตโนมัติ vs อิสระทุกพิกัด -->
+        <div class="inline-flex rounded-xl bg-white dark:bg-slate-900 p-1 border border-amber-500/40">
+          <button id="modeGridLayoutBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition cursor-pointer">
+            จัดตารางอัตโนมัติ
+          </button>
+          <button id="modeFreeLayoutBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">
+            อิสระทุกพิกัด (Free)
+          </button>
+        </div>
+
+        <button id="resetLayoutOnlyBtn" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 cursor-pointer">
+          คืนค่าเลย์เอาต์เดิม
+        </button>
+        <button id="doneLayoutEditBtn" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm cursor-pointer">
+          เสร็จสิ้น
+        </button>
+      </div>
+    </section>
+
     <!-- แถบสรุปภาพรวมแผนปัจจุบัน -->
     <section class="rounded-2xl bg-gradient-to-r from-slate-800 via-slate-900 to-emerald-950 text-white p-4 sm:p-5 shadow-md border border-slate-700/60">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -372,156 +490,93 @@
       </div>
 
       <div class="rounded-2xl bg-white dark:bg-slate-900 p-3.5 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-        <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">4. พอร์ตปันผล (3 กองทุน)</p>
+        <p id="kpiDivPortfolioTitle" class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">4. พอร์ตปันผล (3 กองทุน)</p>
         <p id="kpiDivPortfolio" class="mt-1 text-lg sm:text-2xl font-heading font-bold text-slate-900 dark:text-white tabular-nums">฿0</p>
         <p id="kpiDivPortfolioSub" class="mt-1 text-[11px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums truncate">โตจากเงินปันผลทบต้น -</p>
       </div>
 
       <div class="rounded-2xl bg-white dark:bg-slate-900 p-3.5 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm col-span-2 lg:col-span-1">
-        <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">5. พอร์ต DCA 5 ตัว & รวมทั้ง 2 พอร์ต</p>
+        <p id="kpiTotalPortfolioTitle" class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">5. พอร์ต DCA & รวมทั้ง 2 พอร์ต</p>
         <p id="kpiTotalPortfolio" class="mt-1 text-lg sm:text-2xl font-heading font-bold text-violet-600 dark:text-violet-400 tabular-nums">฿0</p>
-        <p id="kpiDcaPortfolioSub" class="mt-1 text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 tabular-nums">เฉพาะพอร์ต DCA 5 ตัว -</p>
+        <p id="kpiDcaPortfolioSub" class="mt-1 text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 tabular-nums">เฉพาะพอร์ต DCA -</p>
       </div>
     </section>
 
-    <!-- โครงสร้างหลัก 2 คอลัมน์ -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
-      <!-- คอลัมน์ซ้าย: แถบควบคุมพารามิเตอร์ -->
-      <aside id="secInputs" class="lg:col-span-5 space-y-5 sm:space-y-6 scroll-mt-20">
-        <!-- ส่วนที่ 1: พอร์ตปันผลหลัก -->
-        <section class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 1: พอร์ตปันผลหลัก (3 กองทุน)</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">กำหนดเงินต้นเริ่มต้นและอัตราปันผลแต่ละกองทุน</p>
-            </div>
+    <!-- กริดหลักแบบ 12 คอลัมน์ที่ย้ายตำแหน่งและปรับขนาดยืด-หดได้อิสระทุกบล็อก -->
+    <div id="customWidgetsGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
+      <!-- บล็อกที่ 1: ส่วนที่ 1 พอร์ตปันผลหลัก (เพิ่ม-ลบหุ้นปันผลได้) -->
+      <section id="secInputs" data-widget-id="w_div_port" class="widget-card lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 scroll-mt-20">
+        <!-- แถบควบคุมขนาดและตำแหน่ง (แสดงเมื่อเปิดโหมดจัดเลย์เอาต์) -->
+        <div class="widget-edit-bar hidden flex-wrap items-center justify-between gap-1.5 pb-2.5 mb-1 border-b border-dashed border-emerald-500/40 text-[11px]">
+          <span class="widget-drag-handle inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold" title="คลิกลากค้างเพื่อย้ายตำแหน่ง">
+            <span>⋮⋮</span> ลากย้ายตำแหน่ง
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-act="up" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนขึ้น">↑</button>
+            <button type="button" data-act="down" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนลง">↓</button>
+            <select data-act="span" class="h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 font-semibold cursor-pointer">
+              <option value="12">เต็มจอ (100%)</option>
+              <option value="8">กว้างมาก (67%)</option>
+              <option value="7">กว้าง (60%)</option>
+              <option value="6">ครึ่งจอ (50%)</option>
+              <option value="5">กลาง (40%)</option>
+              <option value="4">เล็ก (33%)</option>
+            </select>
+            <button type="button" data-act="collapse" class="px-2 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 font-semibold cursor-pointer">ย่อ/ขยาย</button>
+          </div>
+        </div>
+        <!-- มือจับลากยืด-หดขนาดการ์ด (มุมขวาล่าง) -->
+        <div class="widget-resize-handle hidden absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-emerald-600 text-white items-center justify-center shadow-md cursor-nwse-resize z-20" title="ลากเพื่อยืด-หดขนาดช่องนี้">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6L6 14M14 11L11 14" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div>
+            <h2 id="divPortSectionTitle" class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 1: พอร์ตปันผลหลัก (3 ตัว)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">กำหนดเงินต้นและอัตราปันผลแต่ละตัว (กดปุ่มจัดการหุ้นเพื่อเพิ่ม/ลบ)</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-toggle-stock-manage="1"
+              class="section-stock-manage-btn px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition cursor-pointer"
+            >
+              + / - หุ้น
+            </button>
             <span id="totalInitialBadge" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 tabular-nums">
               รวม ฿6,000,000
             </span>
           </div>
+        </div>
 
-          <!-- QQQI -->
-          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-bold text-indigo-600 dark:text-indigo-400">QQQI <span class="text-xs font-normal text-slate-500 dark:text-slate-400">(Nasdaq-100 Covered Call)</span></span>
-              <span id="qqqiWeightPct" class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">50.0% ของพอร์ตปันผล</span>
-            </div>
-
-            <div>
-              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
-                <label for="qqqiInitNum" class="font-medium text-slate-700 dark:text-slate-300">เงินลงทุนเริ่มต้น (บาท)</label>
-                <input
-                  id="qqqiInitNum"
-                  type="text"
-                  inputmode="numeric"
-                  value="3,000,000"
-                  class="w-32 text-right font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
-                />
-              </div>
-              <input id="qqqiInit" type="range" min="0" max="15000000" step="100000" value="3000000" class="custom-slider" />
-            </div>
-
-            <div>
-              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
-                <label for="qqqiYieldNum" class="font-medium text-slate-700 dark:text-slate-300">อัตราปันผลก่อนภาษี/ปี (%)</label>
-                <div class="flex items-center gap-1">
-                  <input
-                    id="qqqiYieldNum"
-                    type="number"
-                    min="0"
-                    max="30"
-                    step="0.5"
-                    value="15.0"
-                    class="clean-num w-20 text-right font-bold text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
-                  />
-                  <span class="text-xs text-slate-500">%</span>
-                </div>
-              </div>
-              <input id="qqqiYield" type="range" min="0" max="25" step="0.5" value="15" class="custom-slider" />
-            </div>
+        <div class="widget-body space-y-4">
+          <!-- ฟอร์มเพิ่มหุ้นปันผลใหม่ (ซ่อนไว้จนกว่าจะกดปุ่มจัดการหุ้น) -->
+          <div id="divAddStockFormBox" class="hidden rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 p-2.5 border border-indigo-200/80 dark:border-indigo-800/60 flex-wrap items-center gap-1.5">
+            <input
+              id="newDivTickerInput"
+              type="text"
+              maxlength="14"
+              placeholder="ชื่อหุ้น เช่น JEPI, JEPQ"
+              class="w-28 sm:w-32 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <input
+              id="newDivDescInput"
+              type="text"
+              maxlength="28"
+              placeholder="คำอธิบายสั้นๆ (ไม่บังคับ)"
+              class="flex-1 min-w-[110px] rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+            <button
+              id="addDivStockBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition cursor-pointer shrink-0"
+            >
+              + เพิ่มหุ้นปันผล
+            </button>
           </div>
 
-          <!-- SPYI -->
-          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-bold text-teal-600 dark:text-teal-400">SPYI <span class="text-xs font-normal text-slate-500 dark:text-slate-400">(S&P 500 Covered Call)</span></span>
-              <span id="spyiWeightPct" class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">33.3% ของพอร์ตปันผล</span>
-            </div>
-
-            <div>
-              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
-                <label for="spyiInitNum" class="font-medium text-slate-700 dark:text-slate-300">เงินลงทุนเริ่มต้น (บาท)</label>
-                <input
-                  id="spyiInitNum"
-                  type="text"
-                  inputmode="numeric"
-                  value="2,000,000"
-                  class="w-32 text-right font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
-                />
-              </div>
-              <input id="spyiInit" type="range" min="0" max="15000000" step="100000" value="2000000" class="custom-slider" />
-            </div>
-
-            <div>
-              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
-                <label for="spyiYieldNum" class="font-medium text-slate-700 dark:text-slate-300">อัตราปันผลก่อนภาษี/ปี (%)</label>
-                <div class="flex items-center gap-1">
-                  <input
-                    id="spyiYieldNum"
-                    type="number"
-                    min="0"
-                    max="30"
-                    step="0.5"
-                    value="12.0"
-                    class="clean-num w-20 text-right font-bold text-teal-600 dark:text-teal-400 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
-                  />
-                  <span class="text-xs text-slate-500">%</span>
-                </div>
-              </div>
-              <input id="spyiYield" type="range" min="0" max="25" step="0.5" value="12" class="custom-slider" />
-            </div>
-          </div>
-
-          <!-- SCHD -->
-          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-bold text-amber-600 dark:text-amber-400">SCHD <span class="text-xs font-normal text-slate-500 dark:text-slate-400">(Dividend Growth เสถียร)</span></span>
-              <span id="schdWeightPct" class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">16.7% ของพอร์ตปันผล</span>
-            </div>
-
-            <div>
-              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
-                <label for="schdInitNum" class="font-medium text-slate-700 dark:text-slate-300">เงินลงทุนเริ่มต้น (บาท)</label>
-                <input
-                  id="schdInitNum"
-                  type="text"
-                  inputmode="numeric"
-                  value="1,000,000"
-                  class="w-32 text-right font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
-                />
-              </div>
-              <input id="schdInit" type="range" min="0" max="15000000" step="100000" value="1000000" class="custom-slider" />
-            </div>
-
-            <div>
-              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
-                <label for="schdYieldNum" class="font-medium text-slate-700 dark:text-slate-300">อัตราปันผลก่อนภาษี/ปี (%)</label>
-                <div class="flex items-center gap-1">
-                  <input
-                    id="schdYieldNum"
-                    type="number"
-                    min="0"
-                    max="20"
-                    step="0.5"
-                    value="3.5"
-                    class="clean-num w-20 text-right font-bold text-amber-600 dark:text-amber-400 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
-                  />
-                  <span class="text-xs text-slate-500">%</span>
-                </div>
-              </div>
-              <input id="schdYield" type="range" min="0" max="15" step="0.5" value="3.5" class="custom-slider" />
-            </div>
-          </div>
+          <!-- รายการหุ้นปันผล (สร้างอัตโนมัติด้วย JS) -->
+          <div id="divStocksListContainer" class="space-y-3"></div>
 
           <!-- ภาษีสหรัฐฯ & ราคาหุ้นเติบโต -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
@@ -597,20 +652,116 @@
               <span>240 เดือน (20 ปี)</span>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- ส่วนที่ 2: การหักใช้จ่ายและแผน Step-Up DCA -->
-        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 2: การหักใช้จ่าย & Step-Up DCA</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">ยอดถอนรวม = เงินสดใช้จ่ายส่วนตัว + ยอดส่งเข้าพอร์ต DCA 5 ตัว</p>
-            </div>
-            <span id="totalWithdrawYear1Badge" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 tabular-nums">
-              ปี 1 ถอน ฿30,000/ด.
-            </span>
+      <!-- บล็อกที่ 2: กราฟ Interactive 3 แท็บ -->
+      <section id="secCharts" data-widget-id="w_chart" class="widget-card lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm scroll-mt-20">
+        <div class="widget-edit-bar hidden flex-wrap items-center justify-between gap-1.5 pb-2.5 mb-2 border-b border-dashed border-emerald-500/40 text-[11px]">
+          <span class="widget-drag-handle inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold" title="คลิกลากค้างเพื่อย้ายตำแหน่ง">
+            <span>⋮⋮</span> ลากย้ายตำแหน่ง
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-act="up" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนขึ้น">↑</button>
+            <button type="button" data-act="down" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนลง">↓</button>
+            <select data-act="span" class="h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 font-semibold cursor-pointer">
+              <option value="12">เต็มจอ (100%)</option>
+              <option value="8">กว้างมาก (67%)</option>
+              <option value="7">กว้าง (60%)</option>
+              <option value="6">ครึ่งจอ (50%)</option>
+              <option value="5">กลาง (40%)</option>
+              <option value="4">เล็ก (33%)</option>
+            </select>
+            <button type="button" data-act="collapse" class="px-2 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 font-semibold cursor-pointer">ย่อ/ขยาย</button>
+          </div>
+        </div>
+        <div class="widget-resize-handle hidden absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-emerald-600 text-white items-center justify-center shadow-md cursor-nwse-resize z-20" title="ลากเพื่อยืด-หดขนาดช่องนี้">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6L6 14M14 11L11 14" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
+          <div>
+            <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              กระแสเงินสดปันผลเพียวๆ รายเดือน (ปันผลที่ได้ vs เหลือทบต้น vs หักถอนใช้+DCA)
+            </h2>
+            <p id="chartSubtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              แสดงยอดเงินปันผลสุทธิที่ได้รับแต่ละเดือน เทียบกับยอดถอนใช้และเงินสดเพียวๆ ที่เหลือทบต้นกลับเข้าพอร์ต
+            </p>
           </div>
 
+          <div class="inline-flex flex-wrap rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 self-start xl:self-auto shrink-0 gap-1">
+            <button
+              id="tabCashflow"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm transition cursor-pointer"
+            >
+              กระแสเงินสดปันผลเพียวๆ
+            </button>
+            <button
+              id="tabPortfolio"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+            >
+              เงินต้นพอร์ตปันผล & DCA
+            </button>
+            <button
+              id="tabAllocation"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+            >
+              สัดส่วนสินทรัพย์ทั้งหมด
+            </button>
+          </div>
+        </div>
+
+        <div class="widget-body">
+          <div id="chartHeightWrapper" class="relative w-full h-72 sm:h-80 transition-all">
+            <canvas id="mainChart"></canvas>
+          </div>
+          <div class="mt-2 flex items-center justify-end gap-1.5 text-[11px] text-slate-500">
+            <span>ความสูงกราฟ:</span>
+            <button type="button" data-chart-h="h-56" class="chart-h-btn px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 cursor-pointer">เล็ก</button>
+            <button type="button" data-chart-h="h-72 sm:h-80" class="chart-h-btn px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold cursor-pointer">ปกติ</button>
+            <button type="button" data-chart-h="h-96 sm:h-[28rem]" class="chart-h-btn px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 cursor-pointer">ใหญ่เต็มตา</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- บล็อกที่ 3: ส่วนที่ 2 การหักใช้จ่ายและแผน Step-Up DCA -->
+      <section data-widget-id="w_cash_dca" class="widget-card lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="widget-edit-bar hidden flex-wrap items-center justify-between gap-1.5 pb-2.5 mb-1 border-b border-dashed border-emerald-500/40 text-[11px]">
+          <span class="widget-drag-handle inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold" title="คลิกลากค้างเพื่อย้ายตำแหน่ง">
+            <span>⋮⋮</span> ลากย้ายตำแหน่ง
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-act="up" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนขึ้น">↑</button>
+            <button type="button" data-act="down" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนลง">↓</button>
+            <select data-act="span" class="h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 font-semibold cursor-pointer">
+              <option value="12">เต็มจอ (100%)</option>
+              <option value="8">กว้างมาก (67%)</option>
+              <option value="7">กว้าง (60%)</option>
+              <option value="6">ครึ่งจอ (50%)</option>
+              <option value="5">กลาง (40%)</option>
+              <option value="4">เล็ก (33%)</option>
+            </select>
+            <button type="button" data-act="collapse" class="px-2 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 font-semibold cursor-pointer">ย่อ/ขยาย</button>
+          </div>
+        </div>
+        <div class="widget-resize-handle hidden absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-emerald-600 text-white items-center justify-center shadow-md cursor-nwse-resize z-20" title="ลากเพื่อยืด-หดขนาดช่องนี้">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6L6 14M14 11L11 14" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 2: การหักใช้จ่าย & Step-Up DCA</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">ยอดถอนรวม = เงินสดใช้จ่ายส่วนตัว + ยอดส่งเข้าพอร์ตหุ้นเติบโต DCA</p>
+          </div>
+          <span id="totalWithdrawYear1Badge" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 tabular-nums shrink-0">
+            ปี 1 ถอน ฿30,000/ด.
+          </span>
+        </div>
+
+        <div class="widget-body space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <div class="flex justify-between items-center gap-1 text-xs mb-1.5">
@@ -673,21 +824,31 @@
 
           <div>
             <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
-              <label for="dcaReturnRateNum" class="font-medium text-slate-700 dark:text-slate-300">ผลตอบแทนเฉลี่ยพอร์ต DCA 5 ตัว/ปี (%)</label>
+              <label for="dcaReturnRateNum" class="font-medium text-slate-700 dark:text-slate-300">ผลตอบแทน/ราคาพอร์ตหุ้นเติบโต โต/ปี (%)</label>
               <div class="flex items-center gap-1">
                 <input
                   id="dcaReturnRateNum"
                   type="number"
-                  min="0"
-                  max="30"
+                  min="-10"
+                  max="35"
                   step="0.5"
-                  value="10.0"
+                  value="0.0"
                   class="clean-num w-20 text-right font-bold text-violet-600 dark:text-violet-400 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs tabular-nums"
                 />
                 <span class="text-xs text-slate-500">%</span>
               </div>
             </div>
-            <input id="dcaReturnRate" type="range" min="0" max="25" step="0.5" value="10" class="custom-slider" />
+            <input id="dcaReturnRate" type="range" min="-5" max="25" step="0.5" value="0" class="custom-slider" />
+            <div class="mt-1.5 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500 dark:text-slate-400">ค่ากลางรวม (หากตั้งรายตัวเป็น 0%)</span>
+              <button
+                id="resetGrowthRateZeroBtn"
+                type="button"
+                class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/70 dark:hover:bg-violet-900/70 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 transition cursor-pointer"
+              >
+                รีเซ็ตเป็น 0% ทั้งหมด
+              </button>
+            </div>
           </div>
 
           <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5 text-xs">
@@ -701,7 +862,7 @@
             </div>
           </div>
 
-          <!-- สัดส่วนแบ่งเงินปันผลที่เหลือกลับไปใส่หุ้นปันผลแต่ละตัว -->
+          <!-- สัดส่วนแบ่งเงินปันผลที่เหลือกลับไปใส่หุ้นปันผลแต่ละตัว (อัปเดตตามรายการหุ้นปันผลอัตโนมัติ) -->
           <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -709,7 +870,7 @@
                   แบ่งเงินปันผลที่เหลือกลับไปใส่หุ้นปันผลแต่ละตัว
                 </h3>
                 <p class="text-[11px] text-slate-600 dark:text-slate-400">
-                  กำหนดสัดส่วนนำเงินสดที่เหลือจากการถอน กลับเข้าซื้อทบต้นใน QQQI / SPYI / SCHD
+                  กำหนดสัดส่วนนำเงินสดที่เหลือจากการถอน กลับเข้าซื้อทบต้นในหุ้นปันผลแต่ละตัว
                 </p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -733,199 +894,172 @@
               </div>
             </div>
 
-            <div class="space-y-1">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-indigo-600 dark:text-indigo-400">ทบเข้า QQQI</span>
-                <div class="flex items-center gap-2 tabular-nums">
-                  <span id="reinvestAmt_qqqi" class="text-[11px] font-semibold text-slate-700 dark:text-slate-300">ด.1: ฿10,677 → ด.ท้าย: ฿17,835</span>
-                  <span id="reinvestPct_qqqi" class="font-bold text-indigo-600 dark:text-indigo-400 w-10 text-right">50%</span>
-                </div>
-              </div>
-              <input data-reinvest="qqqi" type="range" min="0" max="100" step="5" value="50" class="custom-slider reinvest-slider" />
-            </div>
-
-            <div class="space-y-1">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-teal-600 dark:text-teal-400">ทบเข้า SPYI</span>
-                <div class="flex items-center gap-2 tabular-nums">
-                  <span id="reinvestAmt_spyi" class="text-[11px] font-semibold text-slate-700 dark:text-slate-300">ด.1: ฿7,118 → ด.ท้าย: ฿11,890</span>
-                  <span id="reinvestPct_spyi" class="font-bold text-teal-600 dark:text-teal-400 w-10 text-right">33%</span>
-                </div>
-              </div>
-              <input data-reinvest="spyi" type="range" min="0" max="100" step="5" value="33" class="custom-slider reinvest-slider" />
-            </div>
-
-            <div class="space-y-1">
-              <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-amber-600 dark:text-amber-400">ทบเข้า SCHD</span>
-                <div class="flex items-center gap-2 tabular-nums">
-                  <span id="reinvestAmt_schd" class="text-[11px] font-semibold text-slate-700 dark:text-slate-300">ด.1: ฿3,559 → ด.ท้าย: ฿5,945</span>
-                  <span id="reinvestPct_schd" class="font-bold text-amber-600 dark:text-amber-400 w-10 text-right">17%</span>
-                </div>
-              </div>
-              <input data-reinvest="schd" type="range" min="0" max="100" step="5" value="17" class="custom-slider reinvest-slider" />
-            </div>
+            <div id="reinvestSlidersContainer" class="space-y-2.5"></div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- ส่วนที่ 3: สัดส่วน Step-Up DCA 5 ตัว -->
-        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 3: สัดส่วน Step-Up DCA 5 ตัว</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">ปรับสัดส่วนลงทุนแต่ละสินทรัพย์ (ยอดเงินปี 1 → ปีสุดท้าย)</p>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span id="allocTotalPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 tabular-nums">
-                รวม 100%
-              </span>
-              <button
-                id="normalizeAllocBtn"
-                type="button"
-                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
-              >
-                ปรับรวม 100%
-              </button>
-            </div>
+      <!-- บล็อกที่ 4: การ์ดเจาะลึกมูลค่าสะสมรายสินทรัพย์ทั้ง 8 ตัว -->
+      <section data-widget-id="w_assets" class="widget-card lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
+        <div class="widget-edit-bar hidden flex-wrap items-center justify-between gap-1.5 pb-2.5 mb-1 border-b border-dashed border-emerald-500/40 text-[11px]">
+          <span class="widget-drag-handle inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold" title="คลิกลากค้างเพื่อย้ายตำแหน่ง">
+            <span>⋮⋮</span> ลากย้ายตำแหน่ง
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-act="up" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนขึ้น">↑</button>
+            <button type="button" data-act="down" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนลง">↓</button>
+            <select data-act="span" class="h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 font-semibold cursor-pointer">
+              <option value="12">เต็มจอ (100%)</option>
+              <option value="8">กว้างมาก (67%)</option>
+              <option value="7">กว้าง (60%)</option>
+              <option value="6">ครึ่งจอ (50%)</option>
+              <option value="5">กลาง (40%)</option>
+              <option value="4">เล็ก (33%)</option>
+            </select>
+            <button type="button" data-act="collapse" class="px-2 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 font-semibold cursor-pointer">ย่อ/ขยาย</button>
           </div>
+        </div>
+        <div class="widget-resize-handle hidden absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-emerald-600 text-white items-center justify-center shadow-md cursor-nwse-resize z-20" title="ลากเพื่อยืด-หดขนาดช่องนี้">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6L6 14M14 11L11 14" stroke-linecap="round"/></svg>
+        </div>
 
-          <div class="space-y-2.5">
-            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
-              <div class="flex items-center justify-between text-xs mb-1">
-                <span class="font-bold text-slate-800 dark:text-slate-200">QQQM <span class="font-normal text-slate-500">(Nasdaq-100 เติบโต)</span></span>
-                <div class="flex items-center gap-2 tabular-nums">
-                  <span id="amt_qqqm" class="text-slate-500 dark:text-slate-400">฿1,500→฿4,200</span>
-                  <span id="val_qqqm" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">30%</span>
-                </div>
-              </div>
-              <input data-alloc="qqqm" type="range" min="0" max="100" step="5" value="30" class="custom-slider alloc-slider" />
-            </div>
-
-            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
-              <div class="flex items-center justify-between text-xs mb-1">
-                <span class="font-bold text-slate-800 dark:text-slate-200">LLY <span class="font-normal text-slate-500">(Eli Lilly Healthcare)</span></span>
-                <div class="flex items-center gap-2 tabular-nums">
-                  <span id="amt_lly" class="text-slate-500 dark:text-slate-400">฿1,000→฿2,800</span>
-                  <span id="val_lly" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">20%</span>
-                </div>
-              </div>
-              <input data-alloc="lly" type="range" min="0" max="100" step="5" value="20" class="custom-slider alloc-slider" />
-            </div>
-
-            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
-              <div class="flex items-center justify-between text-xs mb-1">
-                <span class="font-bold text-slate-800 dark:text-slate-200">MTS-GOLD <span class="font-normal text-slate-500">(ทองคำกันกระแทก)</span></span>
-                <div class="flex items-center gap-2 tabular-nums">
-                  <span id="amt_gold" class="text-slate-500 dark:text-slate-400">฿1,000→฿2,800</span>
-                  <span id="val_gold" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">20%</span>
-                </div>
-              </div>
-              <input data-alloc="gold" type="range" min="0" max="100" step="5" value="20" class="custom-slider alloc-slider" />
-            </div>
-
-            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
-              <div class="flex items-center justify-between text-xs mb-1">
-                <span class="font-bold text-slate-800 dark:text-slate-200">TSMC <span class="font-normal text-slate-500">(ชิปเซมิคอนดักเตอร์)</span></span>
-                <div class="flex items-center gap-2 tabular-nums">
-                  <span id="amt_tsmc" class="text-slate-500 dark:text-slate-400">฿750→฿2,100</span>
-                  <span id="val_tsmc" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">15%</span>
-                </div>
-              </div>
-              <input data-alloc="tsmc" type="range" min="0" max="100" step="5" value="15" class="custom-slider alloc-slider" />
-            </div>
-
-            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
-              <div class="flex items-center justify-between text-xs mb-1">
-                <span class="font-bold text-slate-800 dark:text-slate-200">GOOGL <span class="font-normal text-slate-500">(Alphabet Search/AI)</span></span>
-                <div class="flex items-center gap-2 tabular-nums">
-                  <span id="amt_googl" class="text-slate-500 dark:text-slate-400">฿750→฿2,100</span>
-                  <span id="val_googl" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">15%</span>
-                </div>
-              </div>
-              <input data-alloc="googl" type="range" min="0" max="100" step="5" value="15" class="custom-slider alloc-slider" />
-            </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">
+              มูลค่าสินทรัพย์แยกแต่ละตัว & ยอดปันผลทบเข้าต่อเดือน
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              แสดงมูลค่าสะสมของหุ้นปันผลและหุ้นเติบโตทั้งหมด ณ เดือนสุดท้าย พร้อมยอดเงินปันผลที่แบ่งทบเข้าต่อเดือน
+            </p>
           </div>
-        </section>
-      </aside>
+          <span id="totalAssetsCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            รวม 8 สินทรัพย์หลัก
+          </span>
+        </div>
 
-      <!-- คอลัมน์ขวา: Dashboard -->
-      <div class="lg:col-span-7 space-y-5 sm:space-y-6">
-        <!-- กราฟ Interactive 3 แท็บ -->
-        <section id="secCharts" class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm scroll-mt-20">
-          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
-            <div>
-              <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                กระแสเงินสดปันผลเพียวๆ รายเดือน (ปันผลที่ได้ vs เหลือทบต้น vs หักถอนใช้+DCA)
-              </h2>
-              <p id="chartSubtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                แสดงยอดเงินปันผลสุทธิที่ได้รับแต่ละเดือน เทียบกับยอดถอนใช้และเงินสดเพียวๆ ที่เหลือทบต้นกลับเข้าพอร์ต
-              </p>
-            </div>
-
-            <div class="inline-flex flex-wrap rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 self-start xl:self-auto shrink-0 gap-1">
-              <button
-                id="tabCashflow"
-                type="button"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm transition cursor-pointer"
-              >
-                กระแสเงินสดปันผลเพียวๆ
-              </button>
-              <button
-                id="tabPortfolio"
-                type="button"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-              >
-                เงินต้นพอร์ตปันผล & DCA
-              </button>
-              <button
-                id="tabAllocation"
-                type="button"
-                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-              >
-                สัดส่วนสินทรัพย์ทั้งหมด
-              </button>
-            </div>
-          </div>
-
-          <div class="relative w-full h-72 sm:h-80">
-            <canvas id="mainChart"></canvas>
-          </div>
-        </section>
-
-        <!-- การ์ดเจาะลึกมูลค่าสะสมรายสินทรัพย์ทั้ง 8 ตัว -->
-        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-            <div>
-              <h2 class="text-base font-bold text-slate-900 dark:text-white">
-                มูลค่าสินทรัพย์แยกแต่ละตัว & ยอดปันผลทบเข้าต่อเดือน
-              </h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">
-                แสดงมูลค่าสะสมทั้ง 8 สินทรัพย์ ณ เดือนสุดท้าย พร้อมยอดเงินปันผลที่แบ่งทบเข้า QQQI / SPYI / SCHD ต่อเดือน
-              </p>
-            </div>
-            <span id="totalAssetsCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-              รวม 8 สินทรัพย์หลัก
-            </span>
-          </div>
-
+        <div class="widget-body">
           <div id="assetBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <!-- เติมการ์ดรายสินทรัพย์ด้วย JS -->
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- ตารางรายละเอียด (Schedule Table) -->
-        <section id="secTable" class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 scroll-mt-20">
-          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                ตารางรายละเอียดรายเดือนและสรุปรายปี
-              </h2>
-              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                ติดตามกระแสเงินสด ปันผลสุทธิ ยอดใช้จ่าย ยอดส่ง DCA และมูลค่าทั้ง 2 พอร์ต
-              </p>
-            </div>
+      <!-- บล็อกที่ 5: ส่วนที่ 3 สัดส่วน Step-Up DCA หุ้นเติบโต (เพิ่ม-ลบหุ้นเติบโตได้) -->
+      <section data-widget-id="w_dca_alloc" class="widget-card lg:col-span-5 rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
+        <div class="widget-edit-bar hidden flex-wrap items-center justify-between gap-1.5 pb-2.5 mb-1 border-b border-dashed border-emerald-500/40 text-[11px]">
+          <span class="widget-drag-handle inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold" title="คลิกลากค้างเพื่อย้ายตำแหน่ง">
+            <span>⋮⋮</span> ลากย้ายตำแหน่ง
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-act="up" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนขึ้น">↑</button>
+            <button type="button" data-act="down" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนลง">↓</button>
+            <select data-act="span" class="h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 font-semibold cursor-pointer">
+              <option value="12">เต็มจอ (100%)</option>
+              <option value="8">กว้างมาก (67%)</option>
+              <option value="7">กว้าง (60%)</option>
+              <option value="6">ครึ่งจอ (50%)</option>
+              <option value="5">กลาง (40%)</option>
+              <option value="4">เล็ก (33%)</option>
+            </select>
+            <button type="button" data-act="collapse" class="px-2 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 font-semibold cursor-pointer">ย่อ/ขยาย</button>
+          </div>
+        </div>
+        <div class="widget-resize-handle hidden absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-emerald-600 text-white items-center justify-center shadow-md cursor-nwse-resize z-20" title="ลากเพื่อยืด-หดขนาดช่องนี้">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6L6 14M14 11L11 14" stroke-linecap="round"/></svg>
+        </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div>
+            <h2 id="dcaSectionTitle" class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 3: สัดส่วน Step-Up DCA หุ้นเติบโต</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">ปรับสัดส่วนลงทุน (ปี 1 → ปีสุดท้าย)</p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              data-toggle-stock-manage="1"
+              class="section-stock-manage-btn px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition cursor-pointer"
+            >
+              + / - หุ้น
+            </button>
+            <span id="allocTotalPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 tabular-nums">
+              รวม 100%
+            </span>
+            <button
+              id="normalizeAllocBtn"
+              type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+            >
+              ปรับรวม 100%
+            </button>
+          </div>
+        </div>
+
+        <div class="widget-body space-y-3">
+          <!-- ฟอร์มเพิ่มหุ้นเติบโตใหม่ (ซ่อนไว้จนกว่าจะกดปุ่มจัดการหุ้น) -->
+          <div id="growthAddStockFormBox" class="hidden rounded-xl bg-violet-50/70 dark:bg-violet-950/40 p-2.5 border border-violet-200/80 dark:border-violet-800/60 flex-wrap items-center gap-1.5">
+            <input
+              id="newGrowthTickerInput"
+              type="text"
+              maxlength="14"
+              placeholder="ชื่อหุ้น เช่น NVDA, MSFT"
+              class="w-28 sm:w-32 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold uppercase text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-violet-500"
+            />
+            <input
+              id="newGrowthDescInput"
+              type="text"
+              maxlength="28"
+              placeholder="คำอธิบายสั้นๆ (ไม่บังคับ)"
+              class="flex-1 min-w-[110px] rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-violet-500"
+            />
+            <button
+              id="addGrowthStockBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 hover:bg-violet-700 text-white shadow-sm transition cursor-pointer shrink-0"
+            >
+              + เพิ่มหุ้นเติบโต
+            </button>
+          </div>
+
+          <!-- รายการหุ้นเติบโต Step-Up DCA (สร้างอัตโนมัติด้วย JS) -->
+          <div id="growthStocksListContainer" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- บล็อกที่ 6: ตารางรายละเอียดแยก 2 ตาราง (ตารางพอร์ตปันผล & ตารางพอร์ตหุ้นเติบโต) -->
+      <section id="secTable" data-widget-id="w_table" class="widget-card lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 scroll-mt-20">
+        <div class="widget-edit-bar hidden flex-wrap items-center justify-between gap-1.5 pb-2.5 mb-1 border-b border-dashed border-emerald-500/40 text-[11px]">
+          <span class="widget-drag-handle inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold" title="คลิกลากค้างเพื่อย้ายตำแหน่ง">
+            <span>⋮⋮</span> ลากย้ายตำแหน่ง
+          </span>
+          <div class="flex items-center gap-1">
+            <button type="button" data-act="up" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนขึ้น">↑</button>
+            <button type="button" data-act="down" class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 font-bold cursor-pointer" title="เลื่อนลง">↓</button>
+            <select data-act="span" class="h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-1.5 font-semibold cursor-pointer">
+              <option value="12">เต็มจอ (100%)</option>
+              <option value="8">กว้างมาก (67%)</option>
+              <option value="7">กว้าง (60%)</option>
+              <option value="6">ครึ่งจอ (50%)</option>
+              <option value="5">กลาง (40%)</option>
+              <option value="4">เล็ก (33%)</option>
+            </select>
+            <button type="button" data-act="collapse" class="px-2 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-amber-500/20 font-semibold cursor-pointer">ย่อ/ขยาย</button>
+          </div>
+        </div>
+        <div class="widget-resize-handle hidden absolute bottom-1.5 right-1.5 w-6 h-6 rounded-lg bg-emerald-600 text-white items-center justify-center shadow-md cursor-nwse-resize z-20" title="ลากเพื่อยืด-หดขนาดช่องนี้">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 6L6 14M14 11L11 14" stroke-linecap="round"/></svg>
+        </div>
+
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              ตารางรายละเอียดแยกพอร์ตปันผล & พอร์ตหุ้นเติบโต
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              แยกตารางติดตามกระแสเงินสดหุ้นปันผล และตารางมูลค่าหุ้นเติบโต Step-Up DCA โดยช่องสุดท้ายแสดงมูลค่ารวมทั้ง 2 พอร์ต
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
               <div class="inline-flex rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700">
                 <button
                   id="viewMonthlyBtn"
@@ -951,51 +1085,63 @@
               />
 
               <button
-                id="exportCsvBtn"
-                type="button"
-                class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer"
-              >
-                ส่งออก CSV
-              </button>
+              id="exportCsvBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition cursor-pointer"
+            >
+              ส่งออก CSV
+            </button>
+          </div>
+        </div>
+
+        <div class="widget-body space-y-5">
+          <!-- ตารางที่ 1: พอร์ตหุ้นปันผล -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs sm:text-sm font-heading font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                ตารางที่ 1: พอร์ตหุ้นปันผล (กระแสเงินสดปันผล, ยอดถอนใช้, ทบต้นรายตัว & มูลค่ารวมทั้ง 2 พอร์ต)
+              </h3>
+            </div>
+            <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 max-h-[360px]">
+              <table class="min-w-full text-left border-collapse text-xs">
+                <thead id="divTableHead" class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold border-b border-slate-200 dark:border-slate-700">
+                </thead>
+                <tbody id="divTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums">
+                </tbody>
+              </table>
             </div>
           </div>
 
-          <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 max-h-[480px]">
-            <table class="min-w-full text-left border-collapse text-xs">
-              <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold border-b border-slate-200 dark:border-slate-700">
-                <tr>
-                  <th class="py-3 px-2.5 whitespace-nowrap">เดือน / ปี</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินต้นพอร์ตปันผลต้นเดือน</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">ปันผลสุทธิที่ได้เดือนนั้น</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">หักใช้ส่วนตัว</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">หักส่ง DCA</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">รวมยอดถอนออก</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินสดเหลือทบต้นรวม</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap text-indigo-600 dark:text-indigo-400">ทบเข้า QQQI</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap text-teal-600 dark:text-teal-400">ทบเข้า SPYI</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap text-amber-600 dark:text-amber-400">ทบเข้า SCHD</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินต้นพอร์ตปันผลสิ้นเดือน</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">มูลค่าพอร์ต DCA 5 ตัว</th>
-                  <th class="py-3 px-2.5 text-right whitespace-nowrap">มูลค่ารวมทั้งหมด</th>
-                </tr>
-              </thead>
-              <tbody id="simulationTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums">
-                <!-- เติมแถวข้อมูลด้วย JS -->
-              </tbody>
-            </table>
+          <!-- ตารางที่ 2: พอร์ตหุ้นเติบโต Step-Up DCA -->
+          <div class="space-y-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs sm:text-sm font-heading font-bold text-violet-600 dark:text-violet-400 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-violet-500"></span>
+                ตารางที่ 2: พอร์ตหุ้นเติบโต Step-Up DCA (เงินต้นเริ่มต้น, ยอด DCA รายตัว, มูลค่าสะสม & มูลค่ารวมทั้ง 2 พอร์ต)
+              </h3>
+            </div>
+            <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 max-h-[360px]">
+              <table class="min-w-full text-left border-collapse text-xs">
+                <thead id="growthTableHead" class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold border-b border-slate-200 dark:border-slate-700">
+                </thead>
+                <tbody id="growthTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums">
+                </tbody>
+              </table>
+            </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </div>
 
     <!-- หมายเหตุท้ายหน้า -->
     <footer class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 leading-relaxed space-y-1">
       <p class="font-semibold text-slate-700 dark:text-slate-300">หลักการคำนวณโหมดเงินสดปันผลเพียวๆ (Pure Dividend Cash Flow):</p>
       <p>
-        • ระบบตั้งค่าเริ่มต้นการเติบโตของราคาหุ้น (Price Growth) ไว้ที่ <strong>0%</strong> เพื่อตัดความผันผวนของราคาหุ้นออก ทำให้เห็นตัวเลขเงินสดจากปันผลล้วนๆ โดยคำนวณปันผลสุทธิของแต่ละกองทุน (<strong>QQQI 15%</strong>, <strong>SPYI 12%</strong>, <strong>SCHD 3.5%</strong>) หลังหักภาษี ณ ที่จ่ายสหรัฐฯ 15% ตามเงินต้นจริงของแต่ละตัวในทุกเดือน
+        • ระบบตั้งค่าเริ่มต้นการเติบโตของราคาหุ้น (Price Growth) ไว้ที่ <strong>0%</strong> เพื่อตัดความผันผวนของราคาหุ้นออก ทำให้เห็นตัวเลขเงินสดจากปันผลล้วนๆ โดยคำนวณปันผลสุทธิของหุ้นปันผลทุกตัวในพอร์ตหลังหักภาษี ณ ที่จ่ายสหรัฐฯ ตามเงินต้นจริงของแต่ละตัวในทุกเดือน
       </p>
       <p>
-        • ในแต่ละเดือน ยอดรวมถอนออก = <strong>หักใช้ส่วนตัว + หักส่ง DCA</strong> และ <strong>เงินสดเหลือทบต้นรวม = ปันผลสุทธิที่ได้เดือนนั้น - รวมยอดถอนออก</strong> โดยเงินสดที่เหลือจะถูกจัดสรรกลับไปซื้อเพิ่มใน <strong>QQQI</strong>, <strong>SPYI</strong> และ <strong>SCHD</strong> ตามสัดส่วนที่กำหนดไว้จริงทุกเดือน
+        • คุณสามารถเพิ่มหรือลบรายชื่อ <strong>หุ้นปันผล</strong> และ <strong>หุ้นเติบโต (Step-Up DCA)</strong> ได้ตามต้องการในอนาคต ระบบจะอัปเดตตัวเลือกแบ่งเงินทบต้น การ์ดมูลค่า กราฟ ตาราง และบันทึกอัตโนมัติให้ทันที
       </p>
     </footer>
   </main>
@@ -1020,19 +1166,47 @@
 
   <script>
     /**
-     * ค่าคงที่และตัวแปรสถานะเริ่มต้นของพอร์ต
+     * ค่าคงที่และตัวแปรสถานะเริ่มต้นของพอร์ต (รองรับการเพิ่ม-ลบหุ้นปันผล และหุ้นเติบโตได้อิสระ)
      */
     const DEFAULT_PIN = '2544';
     const STORAGE_PIN_KEY = 'night_portfolio_pin_v1';
-    const STORAGE_STATE_KEY = 'night_portfolio_state_v2';
+    const STORAGE_STATE_KEY = 'night_portfolio_state_v3';
+
+    const DIV_PALETTE = [
+      { text: 'text-indigo-600 dark:text-indigo-400', hex: '#6366f1' },
+      { text: 'text-teal-600 dark:text-teal-400', hex: '#14b8a6' },
+      { text: 'text-amber-600 dark:text-amber-400', hex: '#f59e0b' },
+      { text: 'text-cyan-600 dark:text-cyan-400', hex: '#06b6d4' },
+      { text: 'text-fuchsia-600 dark:text-fuchsia-400', hex: '#d946ef' },
+      { text: 'text-lime-600 dark:text-lime-400', hex: '#84cc16' },
+      { text: 'text-orange-600 dark:text-orange-400', hex: '#f97316' },
+      { text: 'text-blue-600 dark:text-blue-400', hex: '#3b82f6' },
+    ];
+
+    const GROWTH_PALETTE = [
+      { text: 'text-violet-600 dark:text-violet-400', hex: '#8b5cf6' },
+      { text: 'text-emerald-600 dark:text-emerald-400', hex: '#10b981' },
+      { text: 'text-yellow-600 dark:text-yellow-400', hex: '#eab308' },
+      { text: 'text-sky-600 dark:text-sky-400', hex: '#0ea5e9' },
+      { text: 'text-rose-600 dark:text-rose-400', hex: '#f43f5e' },
+      { text: 'text-purple-600 dark:text-purple-400', hex: '#a855f7' },
+      { text: 'text-pink-600 dark:text-pink-400', hex: '#ec4899' },
+      { text: 'text-teal-600 dark:text-teal-400', hex: '#14b8a6' },
+    ];
 
     const DEFAULT_STATE = {
-      qqqiInit: 3000000,
-      qqqiYield: 15,
-      spyiInit: 2000000,
-      spyiYield: 12,
-      schdInit: 1000000,
-      schdYield: 3.5,
+      divStocks: [
+        { id: 'div_qqqi', ticker: 'QQQI', desc: 'Nasdaq-100 Covered Call', init: 3000000, yield: 15, reinvestPct: 50 },
+        { id: 'div_spyi', ticker: 'SPYI', desc: 'S&P 500 Covered Call', init: 2000000, yield: 12, reinvestPct: 33 },
+        { id: 'div_schd', ticker: 'SCHD', desc: 'Dividend Growth เสถียร', init: 1000000, yield: 3.5, reinvestPct: 17 },
+      ],
+      growthStocks: [
+        { id: 'gr_qqqm', ticker: 'QQQM', desc: 'Nasdaq-100 เติบโต', init: 0, allocPct: 30, growthRate: 0 },
+        { id: 'gr_lly', ticker: 'LLY', desc: 'Eli Lilly Healthcare', init: 0, allocPct: 20, growthRate: 0 },
+        { id: 'gr_gold', ticker: 'MTS-GOLD', desc: 'ทองคำกันกระแทก', init: 0, allocPct: 20, growthRate: 0 },
+        { id: 'gr_tsmc', ticker: 'TSMC', desc: 'ชิปเซมิคอนดักเตอร์', init: 0, allocPct: 15, growthRate: 0 },
+        { id: 'gr_googl', ticker: 'GOOGL', desc: 'Alphabet Search/AI', init: 0, allocPct: 15, growthRate: 0 },
+      ],
       taxRate: 15,
       priceGrowth: 0,
       simMonths: 120,
@@ -1040,53 +1214,301 @@
       stepUpCash: 0,
       dcaStart: 5000,
       stepUpDca: 1000,
-      dcaReturnRate: 10,
-      reinvestAlloc: {
-        qqqi: 50,
-        spyi: 33,
-        schd: 17,
-      },
-      alloc: {
-        qqqm: 30,
-        lly: 20,
-        gold: 20,
-        tsmc: 15,
-        googl: 15,
-      },
+      dcaReturnRate: 0,
       chartMode: 'cashflow',
       tableMode: 'monthly',
       filterQuery: '',
+      layoutConfig: {
+        mode: 'grid',
+        order: ['w_div_port', 'w_chart', 'w_cash_dca', 'w_assets', 'w_dca_alloc', 'w_table'],
+        spans: {
+          w_div_port: 5,
+          w_chart: 7,
+          w_cash_dca: 5,
+          w_assets: 7,
+          w_dca_alloc: 5,
+          w_table: 7,
+        },
+        freeRects: {},
+        collapsed: {},
+        chartHeightClass: 'h-72 sm:h-80',
+      },
     };
 
     let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     let mainChartInstance = null;
+    let isLayoutEditMode = false;
+    let isStockManageMode = false;
+    let pendingDeleteStock = null;
 
-    let _toastTimer = null;
-    function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      const textEl = document.getElementById('toastMessage');
-      if (!box || !textEl) return;
-      textEl.textContent = msg;
-      box.classList.remove('hidden');
-      clearTimeout(_toastTimer);
-      _toastTimer = setTimeout(() => {
-        box.classList.add('hidden');
-      }, 3000);
+    function openDeleteStockConfirm(type, id, ticker) {
+      const modal = document.getElementById('confirmDeleteStockModal');
+      const desc = document.getElementById('confirmDeleteStockDesc');
+      if (!modal || !desc) return;
+      pendingDeleteStock = { type, id, ticker };
+      const groupLabel = type === 'div' ? 'พอร์ตปันผลหลัก' : 'พอร์ตหุ้นเติบโต Step-Up DCA';
+      desc.innerHTML = `คุณต้องการลบหุ้น <strong class="text-rose-500">${escapeHtml(ticker)}</strong> ออกจาก${groupLabel}ใช่หรือไม่?`;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
-    /**
-     * บันทึกอัตโนมัติ (Auto-Save) และซิงค์ข้อมูลข้ามอุปกรณ์
-     */
+    function closeDeleteStockConfirm() {
+      const modal = document.getElementById('confirmDeleteStockModal');
+      pendingDeleteStock = null;
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function setStockManageMode(enabled) {
+      isStockManageMode = enabled;
+      const topBtn = document.getElementById('toggleStockManageBtn');
+      const divForm = document.getElementById('divAddStockFormBox');
+      const growthForm = document.getElementById('growthAddStockFormBox');
+
+      if (topBtn) {
+        topBtn.textContent = enabled ? 'เสร็จสิ้นจัดการหุ้น' : 'จัดการหุ้น (เพิ่ม/ลบ)';
+        topBtn.className = enabled
+          ? 'px-3 py-2 rounded-xl text-xs font-semibold bg-sky-500 text-slate-950 shadow-sm transition cursor-pointer shrink-0'
+          : 'px-3 py-2 rounded-xl text-xs font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition cursor-pointer shrink-0';
+      }
+
+      document.querySelectorAll('.section-stock-manage-btn').forEach((b) => {
+        b.textContent = enabled ? 'เสร็จสิ้น' : '+ / - หุ้น';
+        b.className = enabled
+          ? 'section-stock-manage-btn px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sky-500 text-slate-950 shadow-sm transition cursor-pointer'
+          : 'section-stock-manage-btn px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 transition cursor-pointer';
+      });
+
+      if (divForm) {
+        divForm.classList.toggle('hidden', !enabled);
+        divForm.classList.toggle('flex', enabled);
+      }
+      if (growthForm) {
+        growthForm.classList.toggle('hidden', !enabled);
+        growthForm.classList.toggle('flex', enabled);
+      }
+
+      renderDynamicStockEditors();
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastMessage');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 2800);
+    }
+
+    function initTheme() {
+      const btn = document.getElementById('themeToggleBtn');
+      const label = document.getElementById('themeIconText');
+      if (!btn || !label) return;
+      btn.addEventListener('click', () => {
+        const isDark = document.documentElement.classList.toggle('dark');
+        label.textContent = isDark ? 'โหมดสว่าง' : 'โหมดมืด';
+        if (window._latestRows) renderChart(window._latestRows);
+      });
+    }
+
+    function formatNumber(num) {
+      const n = Math.round(Number(num) || 0);
+      return n.toLocaleString('en-US');
+    }
+
+    function formatCurrency(num) {
+      const n = Math.round(Number(num) || 0);
+      const sign = n < 0 ? '-' : '';
+      return `${sign}฿${Math.abs(n).toLocaleString('en-US')}`;
+    }
+
+    function parseFormattedNumber(str) {
+      if (typeof str === 'number') return str;
+      const cleaned = String(str || '').replace(/[^\d.-]/g, '');
+      const val = parseFloat(cleaned);
+      return isFinite(val) ? val : 0;
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('คัดลอกข้อมูลเรียบร้อยแล้ว');
+      } catch (e) {
+        showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณากดคัดลอกด้วยตนเอง');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function getSavedPin() {
+      try {
+        const saved = localStorage.getItem(STORAGE_PIN_KEY);
+        if (saved && /^\d{4,6}$/.test(saved)) return saved;
+      } catch (e) {}
+      return DEFAULT_PIN;
+    }
+
+    function setupPinEvents() {
+      const overlay = document.getElementById('pinLockOverlay');
+      const pinInput = document.getElementById('pinInputBox');
+      const pinError = document.getElementById('pinErrorMsg');
+      const submitBtn = document.getElementById('pinSubmitBtn');
+      const clearBtn = document.getElementById('pinClearBtn');
+      const backspaceBtn = document.getElementById('pinBackspaceBtn');
+      const lockNowBtn = document.getElementById('lockNowBtn');
+
+      const changeModal = document.getElementById('changePinModal');
+      const openChangeBtn = document.getElementById('openChangePinBtn');
+      const closeChangeBtn = document.getElementById('closeChangePinBtn');
+      const cancelChangeBtn = document.getElementById('cancelChangePinBtn');
+      const saveNewPinBtn = document.getElementById('saveNewPinBtn');
+      const newPinInput = document.getElementById('newPinInput');
+      const confirmPinInput = document.getElementById('confirmPinInput');
+      const changePinError = document.getElementById('changePinError');
+
+      function tryUnlock() {
+        if (!pinInput || !overlay) return;
+        const entered = pinInput.value.trim();
+        const activePin = getSavedPin();
+        if (entered === activePin) {
+          overlay.classList.add('hidden');
+          pinInput.value = '';
+          if (pinError) pinError.textContent = '';
+          if (mainChartInstance) mainChartInstance.resize();
+        } else {
+          if (pinError) pinError.textContent = 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
+          pinInput.value = '';
+          pinInput.focus();
+        }
+      }
+
+      document.querySelectorAll('.pin-digit-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (!pinInput) return;
+          const digit = btn.getAttribute('data-digit') || '';
+          if (pinInput.value.length < 6) {
+            pinInput.value += digit;
+            if (pinError) pinError.textContent = '';
+          }
+          if (pinInput.value === getSavedPin()) {
+            tryUnlock();
+          }
+        });
+      });
+
+      if (clearBtn && pinInput) {
+        clearBtn.addEventListener('click', () => {
+          pinInput.value = '';
+          if (pinError) pinError.textContent = '';
+        });
+      }
+
+      if (backspaceBtn && pinInput) {
+        backspaceBtn.addEventListener('click', () => {
+          pinInput.value = pinInput.value.slice(0, -1);
+          if (pinError) pinError.textContent = '';
+        });
+      }
+
+      if (submitBtn) submitBtn.addEventListener('click', tryUnlock);
+
+      if (pinInput) {
+        pinInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') tryUnlock();
+        });
+        pinInput.addEventListener('input', () => {
+          pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 6);
+          if (pinInput.value === getSavedPin()) {
+            tryUnlock();
+          }
+        });
+      }
+
+      if (lockNowBtn && overlay) {
+        lockNowBtn.addEventListener('click', () => {
+          overlay.classList.remove('hidden');
+          if (pinInput) {
+            pinInput.value = '';
+            pinInput.focus();
+          }
+        });
+      }
+
+      function closeChangeModal() {
+        if (!changeModal) return;
+        changeModal.classList.add('hidden');
+        changeModal.classList.remove('flex');
+        if (newPinInput) newPinInput.value = '';
+        if (confirmPinInput) confirmPinInput.value = '';
+        if (changePinError) changePinError.textContent = '';
+      }
+
+      if (openChangeBtn && changeModal) {
+        openChangeBtn.addEventListener('click', () => {
+          changeModal.classList.remove('hidden');
+          changeModal.classList.add('flex');
+          if (newPinInput) newPinInput.focus();
+        });
+      }
+
+      if (closeChangeBtn) closeChangeBtn.addEventListener('click', closeChangeModal);
+      if (cancelChangeBtn) cancelChangeBtn.addEventListener('click', closeChangeModal);
+
+      if (saveNewPinBtn) {
+        saveNewPinBtn.addEventListener('click', () => {
+          const p1 = (newPinInput?.value || '').trim();
+          const p2 = (confirmPinInput?.value || '').trim();
+          if (!/^\d{4,6}$/.test(p1)) {
+            if (changePinError) changePinError.textContent = 'กรุณากรอกตัวเลข 4 ถึง 6 หลัก';
+            return;
+          }
+          if (p1 !== p2) {
+            if (changePinError) changePinError.textContent = 'รหัส PIN ทั้งสองช่องไม่ตรงกัน';
+            return;
+          }
+          try {
+            localStorage.setItem(STORAGE_PIN_KEY, p1);
+          } catch (e) {}
+          closeChangeModal();
+          showToast('เปลี่ยนรหัส PIN ส่วนตัวเรียบร้อยแล้ว');
+        });
+      }
+    }
+
+    function autoSaveState() {
+      try {
+        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
     function encodeStateToBase64(obj) {
       try {
         const compact = {
-          q: obj.qqqiInit, qy: obj.qqqiYield,
-          s: obj.spyiInit, sy: obj.spyiYield,
-          c: obj.schdInit, cy: obj.schdYield,
+          dsList: obj.divStocks.map((s) => ({ i: s.id, t: s.ticker, d: s.desc, m: s.init, y: s.yield, r: s.reinvestPct })),
+          gsList: obj.growthStocks.map((s) => ({ i: s.id, t: s.ticker, d: s.desc, m: s.init || 0, a: s.allocPct, g: Number(s.growthRate) || 0 })),
           tx: obj.taxRate, pg: obj.priceGrowth, m: obj.simMonths,
           pc: obj.personalCash, sc: obj.stepUpCash,
           ds: obj.dcaStart, sd: obj.stepUpDca, dr: obj.dcaReturnRate,
-          ra: obj.reinvestAlloc, al: obj.alloc
+          lc: obj.layoutConfig
         };
         return btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
       } catch (e) {
@@ -1099,13 +1521,48 @@
         const raw = decodeURIComponent(escape(atob(str.trim())));
         const c = JSON.parse(raw);
         if (!c || typeof c !== 'object') return null;
+
+        let divStocks = null;
+        if (Array.isArray(c.dsList) && c.dsList.length > 0) {
+          divStocks = c.dsList.map((item, idx) => ({
+            id: item.i || `div_${Date.now()}_${idx}`,
+            ticker: String(item.t || `DIV${idx + 1}`).toUpperCase(),
+            desc: String(item.d || ''),
+            init: Math.max(0, Number(item.m) || 0),
+            yield: Math.max(0, Number(item.y) || 0),
+            reinvestPct: Math.max(0, Number(item.r) || 0),
+          }));
+        } else if (c.q !== undefined) {
+          divStocks = [
+            { id: 'div_qqqi', ticker: 'QQQI', desc: 'Nasdaq-100 Covered Call', init: Number(c.q) || 0, yield: Number(c.qy) || 0, reinvestPct: Number(c.ra?.qqqi) ?? 50 },
+            { id: 'div_spyi', ticker: 'SPYI', desc: 'S&P 500 Covered Call', init: Number(c.s) || 0, yield: Number(c.sy) || 0, reinvestPct: Number(c.ra?.spyi) ?? 33 },
+            { id: 'div_schd', ticker: 'SCHD', desc: 'Dividend Growth เสถียร', init: Number(c.c) || 0, yield: Number(c.cy) || 0, reinvestPct: Number(c.ra?.schd) ?? 17 },
+          ];
+        }
+
+        let growthStocks = null;
+        if (Array.isArray(c.gsList) && c.gsList.length > 0) {
+          growthStocks = c.gsList.map((item, idx) => ({
+            id: item.i || `gr_${Date.now()}_${idx}`,
+            ticker: String(item.t || `GROW${idx + 1}`).toUpperCase(),
+            desc: String(item.d || ''),
+            init: Math.max(0, Number(item.m) || 0),
+            allocPct: Math.max(0, Number(item.a) || 0),
+            growthRate: Number(item.g) || 0,
+          }));
+        } else if (c.al) {
+          growthStocks = [
+            { id: 'gr_qqqm', ticker: 'QQQM', desc: 'Nasdaq-100 เติบโต', init: 0, allocPct: Number(c.al.qqqm) ?? 30, growthRate: 0 },
+            { id: 'gr_lly', ticker: 'LLY', desc: 'Eli Lilly Healthcare', init: 0, allocPct: Number(c.al.lly) ?? 20, growthRate: 0 },
+            { id: 'gr_gold', ticker: 'MTS-GOLD', desc: 'ทองคำกันกระแทก', init: 0, allocPct: Number(c.al.gold) ?? 20, growthRate: 0 },
+            { id: 'gr_tsmc', ticker: 'TSMC', desc: 'ชิปเซมิคอนดักเตอร์', init: 0, allocPct: Number(c.al.tsmc) ?? 15, growthRate: 0 },
+            { id: 'gr_googl', ticker: 'GOOGL', desc: 'Alphabet Search/AI', init: 0, allocPct: Number(c.al.googl) ?? 15, growthRate: 0 },
+          ];
+        }
+
         return {
-          qqqiInit: Number(c.q) || 0,
-          qqqiYield: Number(c.qy) || 0,
-          spyiInit: Number(c.s) || 0,
-          spyiYield: Number(c.sy) || 0,
-          schdInit: Number(c.c) || 0,
-          schdYield: Number(c.cy) || 0,
+          divStocks: divStocks || JSON.parse(JSON.stringify(DEFAULT_STATE.divStocks)),
+          growthStocks: growthStocks || JSON.parse(JSON.stringify(DEFAULT_STATE.growthStocks)),
           taxRate: Number(c.tx) ?? 15,
           priceGrowth: Number(c.pg) || 0,
           simMonths: Number(c.m) || 120,
@@ -1114,8 +1571,15 @@
           dcaStart: Number(c.ds) || 0,
           stepUpDca: Number(c.sd) || 0,
           dcaReturnRate: Number(c.dr) || 0,
-          reinvestAlloc: { ...DEFAULT_STATE.reinvestAlloc, ...(c.ra || {}) },
-          alloc: { ...DEFAULT_STATE.alloc, ...(c.al || {}) },
+          layoutConfig: c.lc ? {
+            mode: c.lc.mode === 'free' ? 'free' : 'grid',
+            order: Array.isArray(c.lc.order) ? c.lc.order : [...DEFAULT_STATE.layoutConfig.order],
+            spans: { ...DEFAULT_STATE.layoutConfig.spans, ...(c.lc.spans || {}) },
+            freeRects: { ...(c.lc.freeRects || {}) },
+            collapsed: { ...(c.lc.collapsed || {}) },
+            minHeights: { ...(c.lc.minHeights || {}) },
+            chartHeightClass: c.lc.chartHeightClass || DEFAULT_STATE.layoutConfig.chartHeightClass,
+          } : JSON.parse(JSON.stringify(DEFAULT_STATE.layoutConfig)),
         };
       } catch (e) {
         return null;
@@ -1123,7 +1587,6 @@
     }
 
     function loadSavedState() {
-      // 1. ตรวจสอบว่ามีข้อมูลพ่วงมากับลิงก์ซิงค์ (?data=...) หรือไม่
       try {
         const params = new URLSearchParams(window.location.search);
         const urlData = params.get('data');
@@ -1132,14 +1595,12 @@
           if (imported) {
             state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...imported };
             localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
-            // ลบ query string ออกจากแถบ URL เพื่อความสะอาดตา
             window.history.replaceState({}, document.title, window.location.pathname);
             return;
           }
         }
       } catch (e) {}
 
-      // 2. โหลดจาก localStorage ของเครื่องนี้
       try {
         const raw = localStorage.getItem(STORAGE_STATE_KEY);
         if (!raw) return;
@@ -1148,349 +1609,377 @@
           state = {
             ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
             ...parsed,
-            reinvestAlloc: { ...DEFAULT_STATE.reinvestAlloc, ...(parsed.reinvestAlloc || {}) },
-            alloc: { ...DEFAULT_STATE.alloc, ...(parsed.alloc || {}) },
+            divStocks: Array.isArray(parsed.divStocks) && parsed.divStocks.length > 0
+              ? parsed.divStocks
+              : JSON.parse(JSON.stringify(DEFAULT_STATE.divStocks)),
+            growthStocks: Array.isArray(parsed.growthStocks) && parsed.growthStocks.length > 0
+              ? parsed.growthStocks.map((gs) => ({ init: 0, growthRate: 0, ...gs }))
+              : JSON.parse(JSON.stringify(DEFAULT_STATE.growthStocks)),
+            layoutConfig: {
+              mode: parsed.layoutConfig?.mode === 'free' ? 'free' : 'grid',
+              order: Array.isArray(parsed.layoutConfig?.order) ? parsed.layoutConfig.order : [...DEFAULT_STATE.layoutConfig.order],
+              spans: { ...DEFAULT_STATE.layoutConfig.spans, ...(parsed.layoutConfig?.spans || {}) },
+              freeRects: { ...(parsed.layoutConfig?.freeRects || {}) },
+              collapsed: { ...(parsed.layoutConfig?.collapsed || {}) },
+              minHeights: { ...(parsed.layoutConfig?.minHeights || {}) },
+              chartHeightClass: parsed.layoutConfig?.chartHeightClass || DEFAULT_STATE.layoutConfig.chartHeightClass,
+            },
           };
         }
       } catch (e) {}
     }
 
-    let _autoSaveTimer = null;
-    function autoSaveState() {
-      clearTimeout(_autoSaveTimer);
-      _autoSaveTimer = setTimeout(() => {
-        try {
-          localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
-          const badge = document.getElementById('autoSaveBadge');
-          if (badge) {
-            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> บันทึกแล้ว`;
-          }
-        } catch (e) {}
-      }, 250);
-    }
-
-    function copyTextFallback(text) {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      temp.style.position = 'fixed';
-      temp.style.opacity = '0';
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand('copy');
-        showToast('คัดลอกเรียบร้อย นำไปเปิดในอีกเครื่องได้เลย');
-      } catch (e) {
-        showToast('กรุณากดค้างที่ช่องข้อความเพื่อคัดลอก');
-      }
-      document.body.removeChild(temp);
-    }
-
-    function formatNumber(val) {
-      if (!isFinite(val)) return '0';
-      return Math.round(val).toLocaleString('th-TH');
-    }
-
-    function formatCurrency(val) {
-      if (!isFinite(val)) return '฿0';
-      const sign = val < 0 ? '-' : '';
-      return sign + '฿' + Math.round(Math.abs(val)).toLocaleString('th-TH');
-    }
-
-    function parseFormattedNumber(str) {
-      if (typeof str === 'number') return str;
-      const cleaned = String(str || '').replace(/[^\d.-]/g, '');
-      const num = parseFloat(cleaned);
-      return isFinite(num) ? num : 0;
-    }
-
     /**
-     * ระบบล็อกอินรหัส PIN 4-6 หลัก
+     * สร้างและอัปเดต UI รายการหุ้นปันผล (ส่วนที่ 1), สัดส่วนทบต้น (ส่วนที่ 2) และหุ้นเติบโต DCA (ส่วนที่ 3) แบบไดนามิก
      */
-    function getStoredPin() {
-      try {
-        const saved = localStorage.getItem(STORAGE_PIN_KEY);
-        if (saved && /^\d{4,6}$/.test(saved)) return saved;
-      } catch (e) {}
-      return DEFAULT_PIN;
-    }
+    function renderDynamicStockEditors() {
+      const divContainer = document.getElementById('divStocksListContainer');
+      const reinvestContainer = document.getElementById('reinvestSlidersContainer');
+      const growthContainer = document.getElementById('growthStocksListContainer');
 
-    function attemptUnlock() {
-      const inputEl = document.getElementById('pinInputBox');
-      const errEl = document.getElementById('pinErrorMsg');
-      const overlay = document.getElementById('pinLockOverlay');
-      if (!inputEl || !overlay) return;
+      // 1. รายการหุ้นปันผลในส่วนที่ 1
+      if (divContainer) {
+        const canDeleteDiv = isStockManageMode && state.divStocks.length > 1;
+        divContainer.innerHTML = state.divStocks.map((st, idx) => {
+          const pal = DIV_PALETTE[idx % DIV_PALETTE.length];
+          const sliderMax = Math.max(15000000, Math.ceil((st.init + 1000000) / 1000000) * 1000000);
+          return `
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-3" data-div-card="${st.id}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="min-w-0 flex items-center gap-1.5 flex-wrap">
+                  <span class="text-sm font-bold ${pal.text}">${escapeHtml(st.ticker)}</span>
+                  ${st.desc ? `<span class="text-xs font-normal text-slate-500 dark:text-slate-400 truncate">(${escapeHtml(st.desc)})</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span id="divWeightPct_${st.id}" class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">0.0%</span>
+                  ${canDeleteDiv ? `
+                    <button type="button" data-del-div="${st.id}" class="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/30 transition cursor-pointer" title="ลบหุ้นปันผลตัวนี้">
+                      ลบ
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
 
-      const entered = (inputEl.value || '').trim();
-      const validPin = getStoredPin();
+              <div>
+                <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+                  <label class="font-medium text-slate-600 dark:text-slate-300">เงินต้นเริ่มต้น (บาท)</label>
+                  <input
+                    data-div-init-num="${st.id}"
+                    type="text"
+                    inputmode="numeric"
+                    value="${formatNumber(st.init)}"
+                    class="w-32 text-right font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                  />
+                </div>
+                <input data-div-init-range="${st.id}" type="range" min="0" max="${sliderMax}" step="50000" value="${Math.min(sliderMax, st.init)}" class="custom-slider" />
+              </div>
 
-      if (entered.length < 4 || entered.length > 6) {
-        if (errEl) errEl.textContent = 'กรุณากรอกรหัส PIN ตัวเลข 4–6 หลัก';
-        return;
-      }
+              <div>
+                <div class="flex justify-between items-center gap-2 text-xs mb-1">
+                  <label class="font-medium text-slate-600 dark:text-slate-300">ปันผลก่อนภาษี/ปี (%)</label>
+                  <div class="flex items-center gap-1">
+                    <input
+                      data-div-yield-num="${st.id}"
+                      type="number"
+                      min="0"
+                      max="40"
+                      step="0.1"
+                      value="${Number(st.yield).toFixed(1)}"
+                      class="clean-num w-16 text-right font-bold ${pal.text} bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-0.5 text-xs tabular-nums"
+                    />
+                    <span class="text-xs text-slate-500">%</span>
+                  </div>
+                </div>
+                <input data-div-yield-range="${st.id}" type="range" min="0" max="25" step="0.5" value="${Math.min(25, st.yield)}" class="custom-slider" />
+              </div>
+            </div>
+          `;
+        }).join('');
 
-      if (entered === validPin) {
-        if (errEl) errEl.textContent = '';
-        inputEl.value = '';
-        overlay.classList.add('hidden');
-        showToast('ปลดล็อกสำเร็จ ยินดีต้อนรับครับคุณไนท์');
-        // วาดกราฟซ้ำหลังปลดล็อกเพื่อให้ขนาด canvas ถูกต้อง 100%
-        setTimeout(() => updateDashboard(), 50);
-      } else {
-        if (errEl) errEl.textContent = 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง';
-        inputEl.value = '';
-        inputEl.focus();
-      }
-    }
-
-    function lockScreen() {
-      const overlay = document.getElementById('pinLockOverlay');
-      const inputEl = document.getElementById('pinInputBox');
-      const errEl = document.getElementById('pinErrorMsg');
-      if (overlay) overlay.classList.remove('hidden');
-      if (errEl) errEl.textContent = '';
-      if (inputEl) {
-        inputEl.value = '';
-        setTimeout(() => inputEl.focus(), 50);
-      }
-    }
-
-    function setupPinEvents() {
-      const inputEl = document.getElementById('pinInputBox');
-      const submitBtn = document.getElementById('pinSubmitBtn');
-      const clearBtn = document.getElementById('pinClearBtn');
-      const backspaceBtn = document.getElementById('pinBackspaceBtn');
-      const errEl = document.getElementById('pinErrorMsg');
-
-      document.querySelectorAll('.pin-digit-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          if (!inputEl) return;
-          if (errEl) errEl.textContent = '';
-          const digit = btn.getAttribute('data-digit') || '';
-          if (inputEl.value.length < 6) {
-            inputEl.value += digit;
-            if (inputEl.value === getStoredPin()) {
-              attemptUnlock();
-            }
-          }
+        divContainer.querySelectorAll('[data-del-div]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-div');
+            if (state.divStocks.length <= 1) return;
+            const target = state.divStocks.find((s) => s.id === id);
+            if (target) openDeleteStockConfirm('div', id, target.ticker);
+          });
         });
-      });
 
-      if (clearBtn) {
-        clearBtn.addEventListener('click', () => {
-          if (inputEl) inputEl.value = '';
-          if (errEl) errEl.textContent = '';
+        divContainer.querySelectorAll('[data-div-init-num]').forEach((textEl) => {
+          textEl.addEventListener('input', () => {
+            const id = textEl.getAttribute('data-div-init-num');
+            const st = state.divStocks.find((s) => s.id === id);
+            if (!st) return;
+            const val = Math.max(0, parseFormattedNumber(textEl.value));
+            st.init = val;
+            const rEl = divContainer.querySelector(`[data-div-init-range="${id}"]`);
+            if (rEl) rEl.value = Math.min(parseFloat(rEl.max) || val, val);
+            updateDashboard();
+          });
+          textEl.addEventListener('blur', () => {
+            const id = textEl.getAttribute('data-div-init-num');
+            const st = state.divStocks.find((s) => s.id === id);
+            if (st) textEl.value = formatNumber(st.init);
+          });
         });
-      }
 
-      if (backspaceBtn) {
-        backspaceBtn.addEventListener('click', () => {
-          if (inputEl) inputEl.value = inputEl.value.slice(0, -1);
-          if (errEl) errEl.textContent = '';
+        divContainer.querySelectorAll('[data-div-init-range]').forEach((rangeEl) => {
+          rangeEl.addEventListener('input', () => {
+            const id = rangeEl.getAttribute('data-div-init-range');
+            const st = state.divStocks.find((s) => s.id === id);
+            if (!st) return;
+            st.init = parseFloat(rangeEl.value) || 0;
+            const tEl = divContainer.querySelector(`[data-div-init-num="${id}"]`);
+            if (tEl) tEl.value = formatNumber(st.init);
+            updateDashboard();
+          });
         });
-      }
 
-      if (inputEl) {
-        inputEl.addEventListener('input', () => {
-          inputEl.value = inputEl.value.replace(/\D/g, '').slice(0, 6);
-          if (errEl) errEl.textContent = '';
-          if (inputEl.value === getStoredPin()) {
-            attemptUnlock();
-          }
+        divContainer.querySelectorAll('[data-div-yield-num]').forEach((numEl) => {
+          numEl.addEventListener('input', () => {
+            const id = numEl.getAttribute('data-div-yield-num');
+            const st = state.divStocks.find((s) => s.id === id);
+            if (!st) return;
+            const val = Math.max(0, parseFloat(numEl.value) || 0);
+            st.yield = val;
+            const rEl = divContainer.querySelector(`[data-div-yield-range="${id}"]`);
+            if (rEl) rEl.value = Math.min(parseFloat(rEl.max) || 25, val);
+            updateDashboard();
+          });
         });
-        inputEl.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            attemptUnlock();
-          }
-        });
-      }
 
-      if (submitBtn) {
-        submitBtn.addEventListener('click', attemptUnlock);
-      }
-
-      // ปุ่มล็อกหน้าจอ & ตั้งรหัส PIN
-      const lockNowBtn = document.getElementById('lockNowBtn');
-      if (lockNowBtn) lockNowBtn.addEventListener('click', lockScreen);
-
-      const modal = document.getElementById('changePinModal');
-      const openChangePinBtn = document.getElementById('openChangePinBtn');
-      const closeChangePinBtn = document.getElementById('closeChangePinBtn');
-      const cancelChangePinBtn = document.getElementById('cancelChangePinBtn');
-      const saveNewPinBtn = document.getElementById('saveNewPinBtn');
-      const newPinInput = document.getElementById('newPinInput');
-      const confirmPinInput = document.getElementById('confirmPinInput');
-      const changePinError = document.getElementById('changePinError');
-
-      function closeModal() {
-        if (modal) {
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-        }
-        if (newPinInput) newPinInput.value = '';
-        if (confirmPinInput) confirmPinInput.value = '';
-        if (changePinError) changePinError.textContent = '';
-      }
-
-      if (openChangePinBtn && modal) {
-        openChangePinBtn.addEventListener('click', () => {
-          modal.classList.remove('hidden');
-          modal.classList.add('flex');
-          if (newPinInput) newPinInput.focus();
+        divContainer.querySelectorAll('[data-div-yield-range]').forEach((rangeEl) => {
+          rangeEl.addEventListener('input', () => {
+            const id = rangeEl.getAttribute('data-div-yield-range');
+            const st = state.divStocks.find((s) => s.id === id);
+            if (!st) return;
+            st.yield = parseFloat(rangeEl.value) || 0;
+            const nEl = divContainer.querySelector(`[data-div-yield-num="${id}"]`);
+            if (nEl) nEl.value = st.yield.toFixed(1);
+            updateDashboard();
+          });
         });
       }
-      if (closeChangePinBtn) closeChangePinBtn.addEventListener('click', closeModal);
-      if (cancelChangePinBtn) cancelChangePinBtn.addEventListener('click', closeModal);
 
-      if (saveNewPinBtn) {
-        saveNewPinBtn.addEventListener('click', () => {
-          const p1 = (newPinInput?.value || '').trim();
-          const p2 = (confirmPinInput?.value || '').trim();
-          if (!/^\d{4,6}$/.test(p1)) {
-            if (changePinError) changePinError.textContent = 'รหัส PIN ต้องเป็นตัวเลข 4 ถึง 6 หลักเท่านั้น';
-            return;
-          }
-          if (p1 !== p2) {
-            if (changePinError) changePinError.textContent = 'รหัส PIN ทั้ง 2 ช่องไม่ตรงกัน';
-            return;
-          }
-          try {
-            localStorage.setItem(STORAGE_PIN_KEY, p1);
-            closeModal();
-            showToast('บันทึกรหัส PIN ใหม่เรียบร้อยแล้ว');
-          } catch (e) {
-            if (changePinError) changePinError.textContent = 'ไม่สามารถบันทึกข้อมูลในเบราว์เซอร์ได้';
-          }
+      // 2. สไลเดอร์แบ่งเงินปันผลที่เหลือกลับไปใส่หุ้นปันผลแต่ละตัว (ส่วนที่ 2)
+      if (reinvestContainer) {
+        reinvestContainer.innerHTML = state.divStocks.map((st, idx) => {
+          const pal = DIV_PALETTE[idx % DIV_PALETTE.length];
+          return `
+            <div>
+              <div class="flex justify-between items-center text-xs mb-1">
+                <span class="font-bold ${pal.text}">ทบเข้า ${escapeHtml(st.ticker)}</span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="reinvestAmt_${st.id}" class="text-slate-600 dark:text-slate-300 font-medium">ด.1: ฿0 → ด.ท้าย: ฿0</span>
+                  <span id="reinvestPct_${st.id}" class="font-bold text-emerald-700 dark:text-emerald-300 w-9 text-right">${st.reinvestPct}%</span>
+                </div>
+              </div>
+              <input data-reinvest-range="${st.id}" type="range" min="0" max="100" step="1" value="${st.reinvestPct}" class="custom-slider" />
+            </div>
+          `;
+        }).join('');
+
+        reinvestContainer.querySelectorAll('[data-reinvest-range]').forEach((slider) => {
+          slider.addEventListener('input', () => {
+            const id = slider.getAttribute('data-reinvest-range');
+            const st = state.divStocks.find((s) => s.id === id);
+            if (!st) return;
+            st.reinvestPct = parseInt(slider.value, 10) || 0;
+            updateDashboard();
+          });
+        });
+      }
+
+      // 3. รายการหุ้นเติบโต Step-Up DCA ในส่วนที่ 3 (รองรับเงินต้นเริ่มต้น + สัดส่วน DCA + อัตราเติบโต/ปี รายตัว)
+      if (growthContainer) {
+        const canDeleteGrowth = isStockManageMode && state.growthStocks.length > 1;
+        growthContainer.innerHTML = state.growthStocks.map((gs, idx) => {
+          const pal = GROWTH_PALETTE[idx % GROWTH_PALETTE.length];
+          const initVal = Number(gs.init) || 0;
+          const gRate = Number(gs.growthRate) || 0;
+          return `
+            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-3 border border-slate-200/60 dark:border-slate-800 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0 flex items-center gap-1.5">
+                  <span class="font-bold ${pal.text}">${escapeHtml(gs.ticker)}</span>
+                  ${gs.desc ? `<span class="font-normal text-slate-500 truncate">(${escapeHtml(gs.desc)})</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2 tabular-nums shrink-0">
+                  <span id="amt_${gs.id}" class="text-slate-500 dark:text-slate-400">฿0→฿0</span>
+                  <span id="val_${gs.id}" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">${gs.allocPct}%</span>
+                  ${canDeleteGrowth ? `
+                    <button type="button" data-del-growth="${gs.id}" class="px-2 py-0.5 rounded bg-rose-500/15 hover:bg-rose-500/25 text-[10px] font-semibold text-rose-600 dark:text-rose-400 border border-rose-500/30 transition cursor-pointer" title="ลบหุ้นเติบโตตัวนี้">
+                      ลบ
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="flex items-center justify-between gap-1.5 text-xs">
+                  <label class="text-[11px] font-medium text-slate-600 dark:text-slate-400">เงินต้นเริ่มต้น (บาท)</label>
+                  <input
+                    data-growth-init-num="${gs.id}"
+                    type="text"
+                    inputmode="numeric"
+                    value="${formatNumber(initVal)}"
+                    class="w-24 text-right font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500 tabular-nums"
+                  />
+                </div>
+
+                <div class="flex items-center justify-between gap-1.5 text-xs">
+                  <label class="text-[11px] font-medium text-slate-600 dark:text-slate-400">ราคาหุ้นโต/ปี (%)</label>
+                  <div class="flex items-center gap-1">
+                    <input
+                      data-growth-rate-num="${gs.id}"
+                      type="number"
+                      min="-10"
+                      max="40"
+                      step="0.5"
+                      value="${gRate.toFixed(1)}"
+                      class="clean-num w-16 text-right font-bold ${pal.text} bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-1.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500 tabular-nums"
+                    />
+                    <span class="text-[11px] text-slate-500">%</span>
+                  </div>
+                </div>
+              </div>
+
+              <input data-growth-alloc="${gs.id}" type="range" min="0" max="100" step="1" value="${gs.allocPct}" class="custom-slider" />
+            </div>
+          `;
+        }).join('');
+
+        growthContainer.querySelectorAll('[data-del-growth]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-del-growth');
+            if (state.growthStocks.length <= 1) return;
+            const target = state.growthStocks.find((s) => s.id === id);
+            if (target) openDeleteStockConfirm('growth', id, target.ticker);
+          });
+        });
+
+        growthContainer.querySelectorAll('[data-growth-init-num]').forEach((textEl) => {
+          textEl.addEventListener('input', () => {
+            const id = textEl.getAttribute('data-growth-init-num');
+            const gs = state.growthStocks.find((s) => s.id === id);
+            if (!gs) return;
+            gs.init = Math.max(0, parseFormattedNumber(textEl.value));
+            updateDashboard();
+          });
+          textEl.addEventListener('blur', () => {
+            const id = textEl.getAttribute('data-growth-init-num');
+            const gs = state.growthStocks.find((s) => s.id === id);
+            if (gs) textEl.value = formatNumber(gs.init || 0);
+          });
+        });
+
+        growthContainer.querySelectorAll('[data-growth-rate-num]').forEach((numEl) => {
+          numEl.addEventListener('input', () => {
+            const id = numEl.getAttribute('data-growth-rate-num');
+            const gs = state.growthStocks.find((s) => s.id === id);
+            if (!gs) return;
+            const val = parseFloat(numEl.value);
+            gs.growthRate = isFinite(val) ? val : 0;
+            updateDashboard();
+          });
+        });
+
+        growthContainer.querySelectorAll('[data-growth-alloc]').forEach((slider) => {
+          slider.addEventListener('input', () => {
+            const id = slider.getAttribute('data-growth-alloc');
+            const gs = state.growthStocks.find((s) => s.id === id);
+            if (!gs) return;
+            gs.allocPct = parseInt(slider.value, 10) || 0;
+            updateDashboard();
+          });
         });
       }
     }
 
     /**
-     * บันทึก / โหลดค่าพอร์ตในเบราว์เซอร์
-     */
-    function loadSavedState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_STATE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          state = {
-            ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
-            ...parsed,
-            reinvestAlloc: { ...DEFAULT_STATE.reinvestAlloc, ...(parsed.reinvestAlloc || {}) },
-            alloc: { ...DEFAULT_STATE.alloc, ...(parsed.alloc || {}) },
-          };
-        }
-      } catch (e) {}
-    }
-
-    function saveCurrentState() {
-      try {
-        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
-        showToast('บันทึกค่าพอร์ตล่าสุดลงในอุปกรณ์นี้แล้ว');
-      } catch (e) {
-        showToast('ไม่สามารถบันทึกข้อมูลได้');
-      }
-    }
-
-    /**
-     * สลับโหมดมืด / สว่าง
-     */
-    function initTheme() {
-      const btn = document.getElementById('themeToggleBtn');
-      const label = document.getElementById('themeIconText');
-      if (!btn) return;
-
-      function syncLabel() {
-        const isDark = document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
-        if (label) label.textContent = isDark ? 'โหมดสว่าง' : 'โหมดมืด';
-      }
-
-      document.documentElement.classList.add('dark');
-      syncLabel();
-
-      btn.addEventListener('click', () => {
-        const isDark = document.documentElement.classList.toggle('dark');
-        document.body.classList.toggle('dark', isDark);
-        syncLabel();
-        updateDashboard();
-      });
-    }
-
-    /**
-     * คำนวณจำลองพอร์ตทั้งหมดแบบรายเดือน
+     * คำนวณจำลองพอร์ตทั้งหมดแบบรายเดือน (รองรับเงินต้นเริ่มต้น + อัตราเติบโตต่อปีรายตัวของทั้งหุ้นปันผลและหุ้นเติบโต)
      */
     function simulatePortfolio() {
       const rows = [];
-      let qqqiPort = Math.max(0, state.qqqiInit);
-      let spyiPort = Math.max(0, state.spyiInit);
-      let schdPort = Math.max(0, state.schdInit);
-
       const taxMult = Math.max(0, 1 - state.taxRate / 100);
-      const qqqiNetMRate = (state.qqqiYield * taxMult) / 100 / 12;
-      const spyiNetMRate = (state.spyiYield * taxMult) / 100 / 12;
-      const schdNetMRate = (state.schdYield * taxMult) / 100 / 12;
       const gMRate = state.priceGrowth / 100 / 12;
-      const dcaMRate = state.dcaReturnRate / 100 / 12;
+      const fallbackDcaMRate = state.dcaReturnRate / 100 / 12;
 
-      // สัดส่วนทบเข้าแต่ละตัว
-      const rSum = state.reinvestAlloc.qqqi + state.reinvestAlloc.spyi + state.reinvestAlloc.schd;
-      const rQqqiPct = rSum > 0 ? state.reinvestAlloc.qqqi / rSum : 1 / 3;
-      const rSpyiPct = rSum > 0 ? state.reinvestAlloc.spyi / rSum : 1 / 3;
-      const rSchdPct = rSum > 0 ? state.reinvestAlloc.schd / rSum : 1 / 3;
+      const divPorts = {};
+      const divNetMRates = {};
+      state.divStocks.forEach((st) => {
+        divPorts[st.id] = Math.max(0, Number(st.init) || 0);
+        divNetMRates[st.id] = ((Number(st.yield) || 0) * taxMult) / 100 / 12;
+      });
 
-      // สัดส่วน DCA 5 ตัว
-      const aSum = state.alloc.qqqm + state.alloc.lly + state.alloc.gold + state.alloc.tsmc + state.alloc.googl;
-      const aQqqm = aSum > 0 ? state.alloc.qqqm / aSum : 0.2;
-      const aLly = aSum > 0 ? state.alloc.lly / aSum : 0.2;
-      const aGold = aSum > 0 ? state.alloc.gold / aSum : 0.2;
-      const aTsmc = aSum > 0 ? state.alloc.tsmc / aSum : 0.2;
-      const aGoogl = aSum > 0 ? state.alloc.googl / aSum : 0.2;
+      const rSum = state.divStocks.reduce((acc, st) => acc + (Number(st.reinvestPct) || 0), 0);
+      const rWeights = {};
+      state.divStocks.forEach((st) => {
+        rWeights[st.id] = rSum > 0 ? (Number(st.reinvestPct) || 0) / rSum : 1 / Math.max(1, state.divStocks.length);
+      });
 
-      let dcaQqqm = 0;
-      let dcaLly = 0;
-      let dcaGold = 0;
-      let dcaTsmc = 0;
-      let dcaGoogl = 0;
-      let totalDcaPrincipal = 0;
+      const aSum = state.growthStocks.reduce((acc, gs) => acc + (Number(gs.allocPct) || 0), 0);
+      const aWeights = {};
+      const dcaPorts = {};
+      const dcaMRates = {};
+      let initialGrowthTotal = 0;
+      state.growthStocks.forEach((gs) => {
+        aWeights[gs.id] = aSum > 0 ? (Number(gs.allocPct) || 0) / aSum : 1 / Math.max(1, state.growthStocks.length);
+        const initG = Math.max(0, Number(gs.init) || 0);
+        dcaPorts[gs.id] = initG;
+        const stockRate = Number(gs.growthRate);
+        dcaMRates[gs.id] = (isFinite(stockRate) && stockRate !== 0) ? (stockRate / 100 / 12) : fallbackDcaMRate;
+        initialGrowthTotal += initG;
+      });
+
+      let totalDcaPrincipal = initialGrowthTotal;
 
       for (let m = 1; m <= state.simMonths; m++) {
         const yearIdx = Math.floor((m - 1) / 12);
         const yearNum = yearIdx + 1;
 
-        const startDivPort = qqqiPort + spyiPort + schdPort;
+        let startDivPort = 0;
+        let netDiv = 0;
+        state.divStocks.forEach((st) => {
+          const p = divPorts[st.id];
+          startDivPort += p;
+          netDiv += p * divNetMRates[st.id];
+        });
 
-        // ปันผลสุทธิที่ได้ในเดือนนี้
-        const divQqqi = qqqiPort * qqqiNetMRate;
-        const divSpyi = spyiPort * spyiNetMRate;
-        const divSchd = schdPort * schdNetMRate;
-        const netDiv = divQqqi + divSpyi + divSchd;
-
-        // ยอดถอนใช้จ่าย + ยอด DCA ประจำปีนี้
         const personalWithdraw = Math.max(0, state.personalCash + yearIdx * state.stepUpCash);
         const dcaMonthly = Math.max(0, state.dcaStart + yearIdx * state.stepUpDca);
         const totalWithdraw = personalWithdraw + dcaMonthly;
 
-        // เงินสดสุทธิที่เหลือเอาไปทบต้น (หากถอนเกินปันผลจะหักเงินต้นตามสัดส่วน)
         const netReinvest = netDiv - totalWithdraw;
-        const addQqqi = netReinvest * rQqqiPct;
-        const addSpyi = netReinvest * rSpyiPct;
-        const addSchd = netReinvest * rSchdPct;
+        const addByDivId = {};
+        const portByDivId = {};
+        let endDivPort = 0;
 
-        qqqiPort = Math.max(0, qqqiPort * (1 + gMRate) + addQqqi);
-        spyiPort = Math.max(0, spyiPort * (1 + gMRate) + addSpyi);
-        schdPort = Math.max(0, schdPort * (1 + gMRate) + addSchd);
-        const endDivPort = qqqiPort + spyiPort + schdPort;
+        state.divStocks.forEach((st) => {
+          const addAmt = netReinvest * rWeights[st.id];
+          addByDivId[st.id] = addAmt;
+          divPorts[st.id] = Math.max(0, divPorts[st.id] * (1 + gMRate) + addAmt);
+          portByDivId[st.id] = divPorts[st.id];
+          endDivPort += divPorts[st.id];
+        });
 
-        // เติมและทบต้นพอร์ต Step-Up DCA 5 ตัว
-        dcaQqqm = dcaQqqm * (1 + dcaMRate) + dcaMonthly * aQqqm;
-        dcaLly = dcaLly * (1 + dcaMRate) + dcaMonthly * aLly;
-        dcaGold = dcaGold * (1 + dcaMRate) + dcaMonthly * aGold;
-        dcaTsmc = dcaTsmc * (1 + dcaMRate) + dcaMonthly * aTsmc;
-        dcaGoogl = dcaGoogl * (1 + dcaMRate) + dcaMonthly * aGoogl;
+        let startDcaPort = 0;
+        state.growthStocks.forEach((gs) => {
+          startDcaPort += dcaPorts[gs.id];
+        });
+
+        let endDcaPort = 0;
+        const addByGrowthId = {};
+        const portByGrowthId = {};
+        state.growthStocks.forEach((gs) => {
+          const addG = dcaMonthly * aWeights[gs.id];
+          addByGrowthId[gs.id] = addG;
+          dcaPorts[gs.id] = Math.max(0, dcaPorts[gs.id] * (1 + dcaMRates[gs.id]) + addG);
+          portByGrowthId[gs.id] = dcaPorts[gs.id];
+          endDcaPort += dcaPorts[gs.id];
+        });
         totalDcaPrincipal += dcaMonthly;
 
-        const endDcaPort = dcaQqqm + dcaLly + dcaGold + dcaTsmc + dcaGoogl;
         const grandTotal = endDivPort + endDcaPort;
 
         rows.push({
@@ -1502,18 +1991,12 @@
           dcaMonthly,
           totalWithdraw,
           netReinvest,
-          addQqqi,
-          addSpyi,
-          addSchd,
-          qqqiPort,
-          spyiPort,
-          schdPort,
+          addByDivId,
+          portByDivId,
           endDivPort,
-          dcaQqqm,
-          dcaLly,
-          dcaGold,
-          dcaTsmc,
-          dcaGoogl,
+          startDcaPort,
+          addByGrowthId,
+          portByGrowthId,
           endDcaPort,
           totalDcaPrincipal,
           grandTotal,
@@ -1524,54 +2007,70 @@
     }
 
     function updateKpisAndSummary(rows) {
-      const initTotal = state.qqqiInit + state.spyiInit + state.schdInit;
+      const initTotal = state.divStocks.reduce((acc, st) => acc + (Number(st.init) || 0), 0);
+      const initGrowthTotal = state.growthStocks.reduce((acc, gs) => acc + (Number(gs.init) || 0), 0);
       const first = rows[0] || {
         netDiv: 0,
         netReinvest: 0,
         totalWithdraw: 0,
-        addQqqi: 0,
-        addSpyi: 0,
-        addSchd: 0,
+        addByDivId: {},
       };
       const last = rows[rows.length - 1] || first;
 
-      // แถบสรุปด้านบน
       const weightedGrossYield = initTotal > 0
-        ? (state.qqqiInit * state.qqqiYield + state.spyiInit * state.spyiYield + state.schdInit * state.schdYield) / initTotal
+        ? state.divStocks.reduce((acc, st) => acc + (Number(st.init) || 0) * (Number(st.yield) || 0), 0) / initTotal
         : 0;
       const weightedNetYield = weightedGrossYield * (1 - state.taxRate / 100);
+
+      const divBreakdownText = state.divStocks
+        .map((st) => `${escapeHtml(st.ticker)} ${formatCurrency(st.init)}`)
+        .join(' + ');
+
+      const growthInitText = initGrowthTotal > 0 ? ` • เงินต้นหุ้นเติบโต <strong>${formatCurrency(initGrowthTotal)}</strong>` : '';
 
       const planHeadline = document.getElementById('planHeadline');
       if (planHeadline) {
         planHeadline.innerHTML =
-          `เงินต้นปันผล <strong>${formatCurrency(initTotal)}</strong> (QQQI ${formatCurrency(state.qqqiInit)} + SPYI ${formatCurrency(state.spyiInit)} + SCHD ${formatCurrency(state.schdInit)}) • ` +
+          `เงินต้นปันผล <strong>${formatCurrency(initTotal)}</strong> (${divBreakdownText})${growthInitText} • ` +
           `เดือนแรกได้ปันผลสุทธิ <strong>${formatCurrency(first.netDiv)}</strong> หักใช้+DCA <strong>${formatCurrency(first.totalWithdraw)}</strong> เหลือทบต้นเพียวๆ <strong>${formatCurrency(first.netReinvest)}</strong>`;
+      }
+
+      const divCount = state.divStocks.length;
+      const growthCount = state.growthStocks.length;
+      if (document.getElementById('divPortSectionTitle')) {
+        document.getElementById('divPortSectionTitle').textContent = `ส่วนที่ 1: พอร์ตปันผลหลัก (${divCount} ตัว)`;
+      }
+      if (document.getElementById('dcaSectionTitle')) {
+        document.getElementById('dcaSectionTitle').textContent = `ส่วนที่ 3: สัดส่วน Step-Up DCA หุ้นเติบโต (${growthCount} ตัว)`;
+      }
+      if (document.getElementById('kpiDivPortfolioTitle')) {
+        document.getElementById('kpiDivPortfolioTitle').textContent = `4. พอร์ตปันผล (${divCount} ตัว)`;
+      }
+      if (document.getElementById('kpiTotalPortfolioTitle')) {
+        document.getElementById('kpiTotalPortfolioTitle').textContent = `5. พอร์ต DCA ${growthCount} ตัว & รวม`;
       }
 
       const badgeAvgYield = document.getElementById('badgeAvgYield');
       if (badgeAvgYield) badgeAvgYield.textContent = `ปันผลสุทธิเฉลี่ย: ${weightedNetYield.toFixed(2)}%/ปี`;
 
-      const allocSum = state.alloc.qqqm + state.alloc.lly + state.alloc.gold + state.alloc.tsmc + state.alloc.googl;
+      const allocSum = state.growthStocks.reduce((acc, gs) => acc + (Number(gs.allocPct) || 0), 0);
       const badgeAllocSum = document.getElementById('badgeAllocSum');
-      if (badgeAllocSum) badgeAllocSum.textContent = `สัดส่วน DCA 5 ตัว: ${allocSum}%`;
+      if (badgeAllocSum) badgeAllocSum.textContent = `สัดส่วน DCA ${growthCount} ตัว: ${allocSum}%`;
 
-      // น้ำหนักเริ่มต้นและป้ายควบคุม
       const totalInitialBadge = document.getElementById('totalInitialBadge');
       if (totalInitialBadge) totalInitialBadge.textContent = `รวม ${formatCurrency(initTotal)}`;
 
-      const qqqiW = initTotal > 0 ? ((state.qqqiInit / initTotal) * 100).toFixed(1) : '0.0';
-      const spyiW = initTotal > 0 ? ((state.spyiInit / initTotal) * 100).toFixed(1) : '0.0';
-      const schdW = initTotal > 0 ? ((state.schdInit / initTotal) * 100).toFixed(1) : '0.0';
-      if (document.getElementById('qqqiWeightPct')) document.getElementById('qqqiWeightPct').textContent = `${qqqiW}% ของพอร์ตปันผล`;
-      if (document.getElementById('spyiWeightPct')) document.getElementById('spyiWeightPct').textContent = `${spyiW}% ของพอร์ตปันผล`;
-      if (document.getElementById('schdWeightPct')) document.getElementById('schdWeightPct').textContent = `${schdW}% ของพอร์ตปันผล`;
+      state.divStocks.forEach((st) => {
+        const w = initTotal > 0 ? ((st.init / initTotal) * 100).toFixed(1) : '0.0';
+        const wEl = document.getElementById(`divWeightPct_${st.id}`);
+        if (wEl) wEl.textContent = `${w}% ของพอร์ต`;
+      });
 
       const yrsFloat = (state.simMonths / 12).toFixed(state.simMonths % 12 === 0 ? 0 : 1);
       if (document.getElementById('simMonthsYearsHint')) {
         document.getElementById('simMonthsYearsHint').textContent = `เดือน (${yrsFloat} ปี)`;
       }
 
-      // ส่วนที่ 2: ยอดถอนและแบ่งทบเข้าแต่ละตัว
       const wYear1 = state.personalCash + state.dcaStart;
       if (document.getElementById('totalWithdrawYear1Badge')) {
         document.getElementById('totalWithdrawYear1Badge').textContent = `ปี 1 ถอน ${formatCurrency(wYear1)}/ด.`;
@@ -1583,7 +2082,7 @@
         document.getElementById('summaryStepLastYear').textContent = `${formatCurrency(last.totalWithdraw)} = ${formatCurrency(last.personalWithdraw)} + ${formatCurrency(last.dcaMonthly)}`;
       }
 
-      const rSum = state.reinvestAlloc.qqqi + state.reinvestAlloc.spyi + state.reinvestAlloc.schd;
+      const rSum = state.divStocks.reduce((acc, st) => acc + (Number(st.reinvestPct) || 0), 0);
       const rPill = document.getElementById('reinvestTotalPill');
       if (rPill) {
         rPill.textContent = `รวม ${rSum}%`;
@@ -1592,21 +2091,17 @@
           : 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-200 text-rose-900 dark:bg-rose-900 dark:text-rose-200 tabular-nums';
       }
 
-      if (document.getElementById('reinvestPct_qqqi')) document.getElementById('reinvestPct_qqqi').textContent = `${state.reinvestAlloc.qqqi}%`;
-      if (document.getElementById('reinvestPct_spyi')) document.getElementById('reinvestPct_spyi').textContent = `${state.reinvestAlloc.spyi}%`;
-      if (document.getElementById('reinvestPct_schd')) document.getElementById('reinvestPct_schd').textContent = `${state.reinvestAlloc.schd}%`;
+      state.divStocks.forEach((st) => {
+        const pctEl = document.getElementById(`reinvestPct_${st.id}`);
+        const amtEl = document.getElementById(`reinvestAmt_${st.id}`);
+        if (pctEl) pctEl.textContent = `${st.reinvestPct}%`;
+        if (amtEl) {
+          const a1 = first.addByDivId?.[st.id] || 0;
+          const aLast = last.addByDivId?.[st.id] || 0;
+          amtEl.textContent = `ด.1: ${formatCurrency(a1)} → ด.ท้าย: ${formatCurrency(aLast)}`;
+        }
+      });
 
-      if (document.getElementById('reinvestAmt_qqqi')) {
-        document.getElementById('reinvestAmt_qqqi').textContent = `ด.1: ${formatCurrency(first.addQqqi)} → ด.ท้าย: ${formatCurrency(last.addQqqi)}`;
-      }
-      if (document.getElementById('reinvestAmt_spyi')) {
-        document.getElementById('reinvestAmt_spyi').textContent = `ด.1: ${formatCurrency(first.addSpyi)} → ด.ท้าย: ${formatCurrency(last.addSpyi)}`;
-      }
-      if (document.getElementById('reinvestAmt_schd')) {
-        document.getElementById('reinvestAmt_schd').textContent = `ด.1: ${formatCurrency(first.addSchd)} → ด.ท้าย: ${formatCurrency(last.addSchd)}`;
-      }
-
-      // ส่วนที่ 3: สัดส่วน Step-Up DCA 5 ตัว
       const aPill = document.getElementById('allocTotalPill');
       if (aPill) {
         aPill.textContent = `รวม ${allocSum}%`;
@@ -1616,17 +2111,16 @@
       }
 
       const aNorm = allocSum > 0 ? allocSum : 100;
-      ['qqqm', 'lly', 'gold', 'tsmc', 'googl'].forEach((k) => {
-        const pct = state.alloc[k];
+      state.growthStocks.forEach((gs) => {
+        const pct = gs.allocPct;
         const y1Amt = (state.dcaStart * pct) / aNorm;
         const yLastAmt = (last.dcaMonthly * pct) / aNorm;
-        const valEl = document.getElementById(`val_${k}`);
-        const amtEl = document.getElementById(`amt_${k}`);
+        const valEl = document.getElementById(`val_${gs.id}`);
+        const amtEl = document.getElementById(`amt_${gs.id}`);
         if (valEl) valEl.textContent = `${pct}%`;
         if (amtEl) amtEl.textContent = `${formatCurrency(y1Amt)}→${formatCurrency(yLastAmt)}`;
       });
 
-      // การ์ด KPI 5 ใบ
       document.getElementById('kpiFirstMonthDiv').textContent = formatCurrency(first.netDiv);
       document.getElementById('kpiFirstMonthReinvestSub').textContent = `เหลือทบต้นเดือนแรก ${formatCurrency(first.netReinvest)}`;
 
@@ -1642,29 +2136,47 @@
       document.getElementById('kpiDivPortfolioSub').textContent = `โตจากเงินปันผลทบต้น ${divPortGain >= 0 ? '+' : ''}${formatCurrency(divPortGain)}`;
 
       document.getElementById('kpiTotalPortfolio').textContent = formatCurrency(last.grandTotal);
-      document.getElementById('kpiDcaPortfolioSub').textContent = `เฉพาะพอร์ต DCA 5 ตัว ${formatCurrency(last.endDcaPort)}`;
+      document.getElementById('kpiDcaPortfolioSub').textContent = initGrowthTotal > 0
+        ? `พอร์ต DCA ${formatCurrency(last.endDcaPort)} (เริ่ม ${formatCurrency(initGrowthTotal)})`
+        : `เฉพาะพอร์ต DCA ${growthCount} ตัว ${formatCurrency(last.endDcaPort)}`;
     }
 
     function renderAssetBreakdown(last) {
       const grid = document.getElementById('assetBreakdownGrid');
+      const countBadge = document.getElementById('totalAssetsCountBadge');
       if (!grid || !last) return;
 
-      const items = [
-        { name: 'QQQI', tag: 'ปันผลหลัก', val: last.qqqiPort, sub: `ทบเพิ่ม ${formatCurrency(last.addQqqi)}/ด.`, color: 'text-indigo-600 dark:text-indigo-400' },
-        { name: 'SPYI', tag: 'ปันผลหลัก', val: last.spyiPort, sub: `ทบเพิ่ม ${formatCurrency(last.addSpyi)}/ด.`, color: 'text-teal-600 dark:text-teal-400' },
-        { name: 'SCHD', tag: 'ปันผลเสถียร', val: last.schdPort, sub: `ทบเพิ่ม ${formatCurrency(last.addSchd)}/ด.`, color: 'text-amber-600 dark:text-amber-400' },
-        { name: 'QQQM', tag: 'DCA เติบโต', val: last.dcaQqqm, sub: `สัดส่วน ${state.alloc.qqqm}%`, color: 'text-violet-600 dark:text-violet-400' },
-        { name: 'LLY', tag: 'DCA สุขภาพ', val: last.dcaLly, sub: `สัดส่วน ${state.alloc.lly}%`, color: 'text-emerald-600 dark:text-emerald-400' },
-        { name: 'MTS-GOLD', tag: 'DCA ทองคำ', val: last.dcaGold, sub: `สัดส่วน ${state.alloc.gold}%`, color: 'text-yellow-600 dark:text-yellow-400' },
-        { name: 'TSMC', tag: 'DCA ชิป AI', val: last.dcaTsmc, sub: `สัดส่วน ${state.alloc.tsmc}%`, color: 'text-sky-600 dark:text-sky-400' },
-        { name: 'GOOGL', tag: 'DCA Tech', val: last.dcaGoogl, sub: `สัดส่วน ${state.alloc.googl}%`, color: 'text-rose-600 dark:text-rose-400' },
-      ];
+      const items = [];
+      state.divStocks.forEach((st, idx) => {
+        const pal = DIV_PALETTE[idx % DIV_PALETTE.length];
+        items.push({
+          name: st.ticker,
+          tag: 'ปันผล',
+          val: last.portByDivId?.[st.id] || 0,
+          sub: `ทบเพิ่ม ${formatCurrency(last.addByDivId?.[st.id] || 0)}/ด.`,
+          color: pal.text,
+        });
+      });
+
+      state.growthStocks.forEach((gs, idx) => {
+        const pal = GROWTH_PALETTE[idx % GROWTH_PALETTE.length];
+        const effRate = (Number(gs.growthRate) || 0) !== 0 ? Number(gs.growthRate) : Number(state.dcaReturnRate) || 0;
+        items.push({
+          name: gs.ticker,
+          tag: 'DCA เติบโต',
+          val: last.portByGrowthId?.[gs.id] || 0,
+          sub: `สัดส่วน ${gs.allocPct}% • โต ${effRate.toFixed(1)}%/ปี`,
+          color: pal.text,
+        });
+      });
+
+      if (countBadge) countBadge.textContent = `รวม ${items.length} สินทรัพย์`;
 
       grid.innerHTML = items.map((it) => `
         <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 border border-slate-200/70 dark:border-slate-700/70">
           <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-bold ${it.color}">${it.name}</span>
-            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400">${it.tag}</span>
+            <span class="text-xs font-bold ${it.color} truncate">${escapeHtml(it.name)}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 shrink-0">${it.tag}</span>
           </div>
           <p class="mt-1.5 text-sm sm:text-base font-heading font-bold text-slate-900 dark:text-white tabular-nums">${formatCurrency(it.val)}</p>
           <p class="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">${it.sub}</p>
@@ -1690,16 +2202,32 @@
       if (state.chartMode === 'allocation') {
         const last = rows[rows.length - 1];
         if (!last) return;
-        if (titleEl) titleEl.textContent = 'สัดส่วนมูลค่าสินทรัพย์ทั้งหมด 8 ตัว (ณ เดือนสุดท้าย)';
-        if (subEl) subEl.textContent = 'เปรียบเทียบน้ำหนักของพอร์ตปันผล 3 กองทุน กับพอร์ต Step-Up DCA 5 สินทรัพย์';
+        const totalAssets = state.divStocks.length + state.growthStocks.length;
+        if (titleEl) titleEl.textContent = `สัดส่วนมูลค่าสินทรัพย์ทั้งหมด ${totalAssets} ตัว (ณ เดือนสุดท้าย)`;
+        if (subEl) subEl.textContent = `เปรียบเทียบน้ำหนักของพอร์ตปันผล ${state.divStocks.length} ตัว กับพอร์ต Step-Up DCA ${state.growthStocks.length} ตัว`;
+
+        const labels = [];
+        const dataVals = [];
+        const colors = [];
+
+        state.divStocks.forEach((st, idx) => {
+          labels.push(st.ticker);
+          dataVals.push(last.portByDivId?.[st.id] || 0);
+          colors.push(DIV_PALETTE[idx % DIV_PALETTE.length].hex);
+        });
+        state.growthStocks.forEach((gs, idx) => {
+          labels.push(gs.ticker);
+          dataVals.push(last.portByGrowthId?.[gs.id] || 0);
+          colors.push(GROWTH_PALETTE[idx % GROWTH_PALETTE.length].hex);
+        });
 
         mainChartInstance = new Chart(ctx, {
           type: 'doughnut',
           data: {
-            labels: ['QQQI', 'SPYI', 'SCHD', 'QQQM', 'LLY', 'MTS-GOLD', 'TSMC', 'GOOGL'],
+            labels,
             datasets: [{
-              data: [last.qqqiPort, last.spyiPort, last.schdPort, last.dcaQqqm, last.dcaLly, last.dcaGold, last.dcaTsmc, last.dcaGoogl],
-              backgroundColor: ['#6366f1', '#14b8a6', '#f59e0b', '#8b5cf6', '#10b981', '#eab308', '#0ea5e9', '#f43f5e'],
+              data: dataVals,
+              backgroundColor: colors,
               borderWidth: 2,
               borderColor: isDark ? '#0f172a' : '#ffffff',
             }],
@@ -1724,7 +2252,7 @@
 
       if (state.chartMode === 'portfolio') {
         if (titleEl) titleEl.textContent = 'การเติบโตของเงินต้นพอร์ตปันผล & พอร์ต Step-Up DCA';
-        if (subEl) subEl.textContent = 'แสดงเงินต้นสะสมพอร์ตปันผล (QQQI+SPYI+SCHD), พอร์ต DCA 5 ตัว และมูลค่ารวมทั้งหมด';
+        if (subEl) subEl.textContent = 'แสดงเงินต้นสะสมพอร์ตปันผล, พอร์ตหุ้นเติบโต DCA และมูลค่ารวมทั้งหมด';
 
         mainChartInstance = new Chart(ctx, {
           type: 'line',
@@ -1742,7 +2270,7 @@
                 borderWidth: 2.5,
               },
               {
-                label: 'เงินต้นสะสมพอร์ตปันผล 3 กองทุน (บาท)',
+                label: `เงินต้นสะสมพอร์ตปันผล (${state.divStocks.length} ตัว)`,
                 data: rows.map((r) => Math.round(r.endDivPort)),
                 borderColor: '#10b981',
                 backgroundColor: 'transparent',
@@ -1751,7 +2279,7 @@
                 borderWidth: 2.2,
               },
               {
-                label: 'มูลค่าพอร์ต Step-Up DCA 5 ตัว (บาท)',
+                label: `มูลค่าพอร์ต Step-Up DCA (${state.growthStocks.length} ตัว)`,
                 data: rows.map((r) => Math.round(r.endDcaPort)),
                 borderColor: '#f59e0b',
                 backgroundColor: 'transparent',
@@ -1788,7 +2316,6 @@
         return;
       }
 
-      // โหมดเริ่มต้น: กระแสเงินสดปันผลเพียวๆ รายเดือน
       if (titleEl) titleEl.textContent = 'กระแสเงินสดปันผลเพียวๆ รายเดือน (ปันผลที่ได้ vs เหลือทบต้น vs หักถอนใช้+DCA)';
       if (subEl) subEl.textContent = 'แสดงยอดเงินปันผลสุทธิที่ได้รับแต่ละเดือน เทียบกับยอดถอนใช้และเงินสดเพียวๆ ที่เหลือทบต้นกลับเข้าพอร์ต';
 
@@ -1855,14 +2382,62 @@
     }
 
     function renderTable(rows) {
-      const tbody = document.getElementById('simulationTableBody');
-      if (!tbody) return;
+      const divThead = document.getElementById('divTableHead');
+      const divTbody = document.getElementById('divTableBody');
+      const growthThead = document.getElementById('growthTableHead');
+      const growthTbody = document.getElementById('growthTableBody');
+      if (!divTbody || !growthTbody) return;
+
+      // หัวตารางที่ 1: พอร์ตหุ้นปันผล (คอลัมน์สุดท้าย = มูลค่ารวมทั้งหุ้นปันผลและหุ้นเติบโต)
+      if (divThead) {
+        const divColsHtml = state.divStocks.map((st, idx) => {
+          const pal = DIV_PALETTE[idx % DIV_PALETTE.length];
+          return `<th class="py-3 px-2.5 text-right whitespace-nowrap ${pal.text}">ทบเข้า ${escapeHtml(st.ticker)}</th>`;
+        }).join('');
+
+        divThead.innerHTML = `
+          <tr>
+            <th class="py-3 px-2.5 whitespace-nowrap">เดือน / ปี</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินต้นพอร์ตปันผลต้นงวด</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">ปันผลสุทธิที่ได้</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">หักใช้ส่วนตัว</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">หักส่ง DCA</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">รวมยอดถอนออก</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินสดเหลือทบต้น</th>
+            ${divColsHtml}
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-indigo-600 dark:text-indigo-400">มูลค่าพอร์ตปันผลสิ้นงวด</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">มูลค่ารวมทั้ง 2 พอร์ต</th>
+          </tr>
+        `;
+      }
+
+      // หัวตารางที่ 2: พอร์ตหุ้นเติบโต Step-Up DCA (คอลัมน์สุดท้าย = มูลค่ารวมทั้งหุ้นปันผลและหุ้นเติบโต)
+      if (growthThead) {
+        const growthColsHtml = state.growthStocks.map((gs, idx) => {
+          const pal = GROWTH_PALETTE[idx % GROWTH_PALETTE.length];
+          return `<th class="py-3 px-2.5 text-right whitespace-nowrap ${pal.text}">มูลค่า ${escapeHtml(gs.ticker)}</th>`;
+        }).join('');
+
+        growthThead.innerHTML = `
+          <tr>
+            <th class="py-3 px-2.5 whitespace-nowrap">เดือน / ปี</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">มูลค่าพอร์ตเติบโตต้นงวด</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">ยอดเติม DCA งวดนี้</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินต้นสะสมรวม</th>
+            ${growthColsHtml}
+            <th class="py-3 px-2.5 text-right whitespace-nowrap text-violet-600 dark:text-violet-400">มูลค่าพอร์ตเติบโตสิ้นงวด</th>
+            <th class="py-3 px-2.5 text-right whitespace-nowrap bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">มูลค่ารวมทั้ง 2 พอร์ต</th>
+          </tr>
+        `;
+      }
 
       let displayRows = [];
       if (state.tableMode === 'yearly') {
         const byYear = new Map();
         rows.forEach((r) => {
           if (!byYear.has(r.year)) {
+            const initAddDivMap = {};
+            state.divStocks.forEach((st) => { initAddDivMap[st.id] = 0; });
             byYear.set(r.year, {
               label: `ปีที่ ${r.year} (ด.${(r.year - 1) * 12 + 1}-${r.month})`,
               month: r.month,
@@ -1873,11 +2448,12 @@
               dcaMonthly: 0,
               totalWithdraw: 0,
               netReinvest: 0,
-              addQqqi: 0,
-              addSpyi: 0,
-              addSchd: 0,
+              addByDivId: initAddDivMap,
               endDivPort: r.endDivPort,
+              startDcaPort: r.startDcaPort,
+              portByGrowthId: { ...r.portByGrowthId },
               endDcaPort: r.endDcaPort,
+              totalDcaPrincipal: r.totalDcaPrincipal,
               grandTotal: r.grandTotal,
             });
           }
@@ -1887,11 +2463,13 @@
           agg.dcaMonthly += r.dcaMonthly;
           agg.totalWithdraw += r.totalWithdraw;
           agg.netReinvest += r.netReinvest;
-          agg.addQqqi += r.addQqqi;
-          agg.addSpyi += r.addSpyi;
-          agg.addSchd += r.addSchd;
+          state.divStocks.forEach((st) => {
+            agg.addByDivId[st.id] = (agg.addByDivId[st.id] || 0) + (r.addByDivId?.[st.id] || 0);
+          });
           agg.endDivPort = r.endDivPort;
+          agg.portByGrowthId = { ...r.portByGrowthId };
           agg.endDcaPort = r.endDcaPort;
+          agg.totalDcaPrincipal = r.totalDcaPrincipal;
           agg.grandTotal = r.grandTotal;
         });
         displayRows = Array.from(byYear.values());
@@ -1910,43 +2488,73 @@
       }
 
       if (displayRows.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="13" class="py-6 text-center text-slate-400">ไม่พบข้อมูลที่ตรงกับคำค้นหา</td></tr>`;
+        divTbody.innerHTML = `<tr><td colspan="${9 + state.divStocks.length}" class="py-6 text-center text-slate-400">ไม่พบข้อมูลที่ตรงกับคำค้นหา</td></tr>`;
+        growthTbody.innerHTML = `<tr><td colspan="${6 + state.growthStocks.length}" class="py-6 text-center text-slate-400">ไม่พบข้อมูลที่ตรงกับคำค้นหา</td></tr>`;
         return;
       }
 
-      tbody.innerHTML = displayRows.map((r) => `
-        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-          <td class="py-2.5 px-2.5 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${r.label}</td>
-          <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatNumber(r.startDivPort)}</td>
-          <td class="py-2.5 px-2.5 text-right font-bold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">${formatNumber(r.netDiv)}</td>
-          <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatNumber(r.personalWithdraw)}</td>
-          <td class="py-2.5 px-2.5 text-right text-violet-600 dark:text-violet-400 whitespace-nowrap">${formatNumber(r.dcaMonthly)}</td>
-          <td class="py-2.5 px-2.5 text-right font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">${formatNumber(r.totalWithdraw)}</td>
-          <td class="py-2.5 px-2.5 text-right font-bold ${r.netReinvest >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'} whitespace-nowrap">${r.netReinvest >= 0 ? '+' : ''}${formatNumber(r.netReinvest)}</td>
-          <td class="py-2.5 px-2.5 text-right text-indigo-600 dark:text-indigo-400 whitespace-nowrap">${formatNumber(r.addQqqi)}</td>
-          <td class="py-2.5 px-2.5 text-right text-teal-600 dark:text-teal-400 whitespace-nowrap">${formatNumber(r.addSpyi)}</td>
-          <td class="py-2.5 px-2.5 text-right text-amber-600 dark:text-amber-400 whitespace-nowrap">${formatNumber(r.addSchd)}</td>
-          <td class="py-2.5 px-2.5 text-right font-semibold text-slate-900 dark:text-white whitespace-nowrap">${formatNumber(r.endDivPort)}</td>
-          <td class="py-2.5 px-2.5 text-right text-violet-600 dark:text-violet-400 whitespace-nowrap">${formatNumber(r.endDcaPort)}</td>
-          <td class="py-2.5 px-2.5 text-right font-bold text-slate-900 dark:text-white whitespace-nowrap">${formatNumber(r.grandTotal)}</td>
-        </tr>
-      `).join('');
+      // เติมข้อมูลตารางที่ 1: พอร์ตหุ้นปันผล
+      divTbody.innerHTML = displayRows.map((r) => {
+        const divCellsHtml = state.divStocks.map((st, idx) => {
+          const pal = DIV_PALETTE[idx % DIV_PALETTE.length];
+          return `<td class="py-2.5 px-2.5 text-right ${pal.text} whitespace-nowrap">${formatNumber(r.addByDivId?.[st.id] || 0)}</td>`;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+            <td class="py-2.5 px-2.5 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${r.label}</td>
+            <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatNumber(r.startDivPort)}</td>
+            <td class="py-2.5 px-2.5 text-right font-bold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">${formatNumber(r.netDiv)}</td>
+            <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatNumber(r.personalWithdraw)}</td>
+            <td class="py-2.5 px-2.5 text-right text-violet-600 dark:text-violet-400 whitespace-nowrap">${formatNumber(r.dcaMonthly)}</td>
+            <td class="py-2.5 px-2.5 text-right font-semibold text-amber-600 dark:text-amber-400 whitespace-nowrap">${formatNumber(r.totalWithdraw)}</td>
+            <td class="py-2.5 px-2.5 text-right font-bold ${r.netReinvest >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-500'} whitespace-nowrap">${r.netReinvest >= 0 ? '+' : ''}${formatNumber(r.netReinvest)}</td>
+            ${divCellsHtml}
+            <td class="py-2.5 px-2.5 text-right font-bold text-indigo-600 dark:text-indigo-400 whitespace-nowrap">${formatNumber(r.endDivPort)}</td>
+            <td class="py-2.5 px-2.5 text-right font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/5 whitespace-nowrap">${formatNumber(r.grandTotal)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // เติมข้อมูลตารางที่ 2: พอร์ตหุ้นเติบโต Step-Up DCA
+      growthTbody.innerHTML = displayRows.map((r) => {
+        const growthCellsHtml = state.growthStocks.map((gs, idx) => {
+          const pal = GROWTH_PALETTE[idx % GROWTH_PALETTE.length];
+          return `<td class="py-2.5 px-2.5 text-right ${pal.text} whitespace-nowrap">${formatNumber(r.portByGrowthId?.[gs.id] || 0)}</td>`;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+            <td class="py-2.5 px-2.5 font-semibold text-slate-800 dark:text-slate-200 whitespace-nowrap">${r.label}</td>
+            <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatNumber(r.startDcaPort)}</td>
+            <td class="py-2.5 px-2.5 text-right font-semibold text-violet-600 dark:text-violet-400 whitespace-nowrap">+${formatNumber(r.dcaMonthly)}</td>
+            <td class="py-2.5 px-2.5 text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">${formatNumber(r.totalDcaPrincipal)}</td>
+            ${growthCellsHtml}
+            <td class="py-2.5 px-2.5 text-right font-bold text-violet-600 dark:text-violet-400 whitespace-nowrap">${formatNumber(r.endDcaPort)}</td>
+            <td class="py-2.5 px-2.5 text-right font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-500/5 whitespace-nowrap">${formatNumber(r.grandTotal)}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function exportCsv(rows) {
       const headers = [
         'เดือน', 'ปีที่', 'เงินต้นพอร์ตปันผลต้นเดือน', 'ปันผลสุทธิที่ได้',
         'หักใช้ส่วนตัว', 'หักส่งDCA', 'รวมยอดถอนออก', 'เงินสดเหลือทบต้นรวม',
-        'ทบเข้าQQQI', 'ทบเข้าSPYI', 'ทบเข้าSCHD',
-        'เงินต้นพอร์ตปันผลสิ้นเดือน', 'มูลค่าพอร์ตDCA5ตัว', 'มูลค่ารวมทั้งหมด'
+        ...state.divStocks.map((st) => `ทบเข้า_${st.ticker}`),
+        'มูลค่าพอร์ตปันผลสิ้นเดือน',
+        ...state.growthStocks.map((gs) => `มูลค่า_${gs.ticker}`),
+        'มูลค่าพอร์ตDCAสิ้นเดือน', 'มูลค่ารวมทั้ง2พอร์ต'
       ];
       const lines = [headers.join(',')];
       rows.forEach((r) => {
         lines.push([
           r.month, r.year, Math.round(r.startDivPort), Math.round(r.netDiv),
           Math.round(r.personalWithdraw), Math.round(r.dcaMonthly), Math.round(r.totalWithdraw), Math.round(r.netReinvest),
-          Math.round(r.addQqqi), Math.round(r.addSpyi), Math.round(r.addSchd),
-          Math.round(r.endDivPort), Math.round(r.endDcaPort), Math.round(r.grandTotal)
+          ...state.divStocks.map((st) => Math.round(r.addByDivId?.[st.id] || 0)),
+          Math.round(r.endDivPort),
+          ...state.growthStocks.map((gs) => Math.round(r.portByGrowthId?.[gs.id] || 0)),
+          Math.round(r.endDcaPort), Math.round(r.grandTotal)
         ].join(','));
       });
       const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
@@ -1963,9 +2571,6 @@
 
     function syncInputsFromState() {
       const currencyPairs = [
-        ['qqqiInit', 'qqqiInitNum', 'qqqiInit'],
-        ['spyiInit', 'spyiInitNum', 'spyiInit'],
-        ['schdInit', 'schdInitNum', 'schdInit'],
         ['personalCash', 'personalCashNum', 'personalCash'],
         ['stepUpCash', 'stepUpCashNum', 'stepUpCash'],
         ['dcaStart', 'dcaStartNum', 'dcaStart'],
@@ -1979,9 +2584,6 @@
       });
 
       const numPairs = [
-        ['qqqiYield', 'qqqiYieldNum', 'qqqiYield', 1],
-        ['spyiYield', 'spyiYieldNum', 'spyiYield', 1],
-        ['schdYield', 'schdYieldNum', 'schdYield', 1],
         ['taxRate', 'taxRateNum', 'taxRate', 0],
         ['priceGrowth', 'priceGrowthNum', 'priceGrowth', 1],
         ['simMonths', 'simMonthsNum', 'simMonths', 0],
@@ -1994,14 +2596,528 @@
         if (nEl) nEl.value = dec > 0 ? Number(state[key]).toFixed(dec) : state[key];
       });
 
-      document.querySelectorAll('.reinvest-slider').forEach((el) => {
-        const k = el.getAttribute('data-reinvest');
-        if (k && state.reinvestAlloc[k] !== undefined) el.value = state.reinvestAlloc[k];
+      renderDynamicStockEditors();
+    }
+
+    function applyLayoutConfig() {
+      const grid = document.getElementById('customWidgetsGrid');
+      if (!grid || !state.layoutConfig) return;
+
+      const mode = state.layoutConfig.mode === 'free' ? 'free' : 'grid';
+      const isDesktop = window.innerWidth >= 1024;
+      const isFreeActive = mode === 'free' && isDesktop;
+
+      const order = state.layoutConfig.order || [];
+      const spans = state.layoutConfig.spans || {};
+      const collapsed = state.layoutConfig.collapsed || {};
+      const minHeights = state.layoutConfig.minHeights || {};
+      const freeRects = state.layoutConfig.freeRects || {};
+
+      // อัปเดตปุ่มสลับโหมดเลย์เอาต์บนแบนเนอร์
+      const gridModeBtn = document.getElementById('modeGridLayoutBtn');
+      const freeModeBtn = document.getElementById('modeFreeLayoutBtn');
+      const hintText = document.getElementById('layoutModeHintText');
+      if (gridModeBtn && freeModeBtn) {
+        gridModeBtn.className = mode === 'grid'
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer';
+        freeModeBtn.className = mode === 'free'
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer';
+      }
+      if (hintText) {
+        hintText.innerHTML = mode === 'free'
+          ? 'โหมดอิสระทุกพิกัด: จับที่แถบ <strong>⋮⋮ ลากย้ายตำแหน่ง</strong> เพื่อลากการ์ดไปวางตรงไหนก็ได้บนหน้าจอ และดึง <strong>มุมขวาล่าง</strong> เพื่อยืด-หดขนาดได้อย่างอิสระ'
+          : 'โหมดจัดตารางอัตโนมัติ: จับที่แถบ <strong>⋮⋮ ลากย้ายตำแหน่ง</strong> เพื่อลากสลับช่อง หรือดึงที่ <strong>มุมขวาล่างของการ์ด</strong> เพื่อปรับสัดส่วนคอลัมน์อัตโนมัติ';
+      }
+
+      order.forEach((wId) => {
+        const card = grid.querySelector(`[data-widget-id="${wId}"]`);
+        if (card) grid.appendChild(card);
       });
 
-      document.querySelectorAll('.alloc-slider').forEach((el) => {
-        const k = el.getAttribute('data-alloc');
-        if (k && state.alloc[k] !== undefined) el.value = state.alloc[k];
+      const spanClasses = [
+        'lg:col-span-4', 'lg:col-span-5', 'lg:col-span-6',
+        'lg:col-span-7', 'lg:col-span-8', 'lg:col-span-12'
+      ];
+
+      // หากเปิดโหมดอิสระครั้งแรกและยังไม่มีพิกัดเริ่มต้น ให้คำนวณจากตำแหน่งปัจจุบันใน Grid ทันที
+      if (isFreeActive) {
+        const gridRect = grid.getBoundingClientRect();
+        let needsInitRects = false;
+        grid.querySelectorAll('.widget-card').forEach((card) => {
+          const wId = card.getAttribute('data-widget-id');
+          if (wId && !freeRects[wId]) needsInitRects = true;
+        });
+
+        if (needsInitRects) {
+          grid.classList.remove('free-canvas-active');
+          grid.style.minHeight = '';
+          grid.querySelectorAll('.widget-card').forEach((card) => {
+            const wId = card.getAttribute('data-widget-id');
+            if (!wId) return;
+            card.style.position = '';
+            card.style.left = '';
+            card.style.top = '';
+            card.style.width = '';
+            card.style.height = '';
+            const sp = Number(spans[wId]) || 6;
+            spanClasses.forEach((cls) => card.classList.remove(cls));
+            card.classList.add(`lg:col-span-${sp}`);
+          });
+          const baseGridRect = grid.getBoundingClientRect();
+          grid.querySelectorAll('.widget-card').forEach((card) => {
+            const wId = card.getAttribute('data-widget-id');
+            if (!wId || freeRects[wId]) return;
+            const r = card.getBoundingClientRect();
+            freeRects[wId] = {
+              x: Math.max(0, Math.round(r.left - baseGridRect.left)),
+              y: Math.max(0, Math.round(r.top - baseGridRect.top)),
+              w: Math.max(300, Math.round(r.width)),
+              h: Math.max(180, Math.round(r.height)),
+            };
+          });
+          state.layoutConfig.freeRects = freeRects;
+        }
+      }
+
+      grid.classList.toggle('free-canvas-active', isFreeActive);
+      let maxBottom = 600;
+
+      grid.querySelectorAll('.widget-card').forEach((card) => {
+        const wId = card.getAttribute('data-widget-id');
+        if (!wId) return;
+        const sp = Number(spans[wId]) || 6;
+        spanClasses.forEach((cls) => card.classList.remove(cls));
+        card.classList.add(`lg:col-span-${sp}`);
+
+        const isCol = Boolean(collapsed[wId]);
+        card.classList.toggle('widget-collapsed', isCol);
+
+        const spanSel = card.querySelector('select[data-act="span"]');
+        if (spanSel) {
+          spanSel.value = String(sp);
+          spanSel.classList.toggle('hidden', isFreeActive);
+        }
+
+        if (isFreeActive && freeRects[wId]) {
+          const rect = freeRects[wId];
+          const maxGridW = grid.getBoundingClientRect().width || window.innerWidth - 64;
+          const clampedW = Math.min(maxGridW, Math.max(280, rect.w));
+          const clampedX = Math.min(Math.max(0, maxGridW - clampedW), Math.max(0, rect.x));
+          const clampedY = Math.max(0, rect.y);
+
+          card.style.left = `${clampedX}px`;
+          card.style.top = `${clampedY}px`;
+          card.style.width = `${clampedW}px`;
+          card.style.minHeight = isCol ? '' : `${Math.max(160, rect.h)}px`;
+          card.style.height = isCol ? 'auto' : '';
+          card.style.zIndex = String(rect.z || 1);
+
+          const cardBottom = clampedY + (isCol ? 72 : Math.max(card.offsetHeight || 0, rect.h));
+          if (cardBottom + 40 > maxBottom) maxBottom = cardBottom + 40;
+        } else {
+          card.style.left = '';
+          card.style.top = '';
+          card.style.width = '';
+          card.style.height = '';
+          card.style.zIndex = '';
+          if (!isCol && minHeights[wId]) {
+            card.style.minHeight = `${minHeights[wId]}px`;
+          } else {
+            card.style.minHeight = '';
+          }
+        }
+      });
+
+      grid.style.minHeight = isFreeActive ? `${maxBottom}px` : '';
+
+      const chartWrap = document.getElementById('chartHeightWrapper');
+      const activeH = state.layoutConfig.chartHeightClass || 'h-72 sm:h-80';
+      if (chartWrap) {
+        chartWrap.className = `relative w-full ${activeH} transition-all`;
+        if (isFreeActive && freeRects.w_chart && !collapsed.w_chart) {
+          chartWrap.style.height = `${Math.max(220, freeRects.w_chart.h - 135)}px`;
+        } else {
+          chartWrap.style.height = '';
+        }
+      }
+      document.querySelectorAll('.chart-h-btn').forEach((btn) => {
+        const hCls = btn.getAttribute('data-chart-h');
+        btn.className = hCls === activeH
+          ? 'chart-h-btn px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-semibold cursor-pointer'
+          : 'chart-h-btn px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-emerald-500/20 cursor-pointer';
+      });
+    }
+
+    function setLayoutEditMode(enabled) {
+      isLayoutEditMode = enabled;
+      const root = document.getElementById('mainDashboardRoot');
+      const banner = document.getElementById('layoutEditorBanner');
+      const toggleBtn = document.getElementById('toggleLayoutEditBtn');
+
+      if (root) root.classList.toggle('layout-editing', enabled);
+      if (banner) banner.classList.toggle('hidden', !enabled);
+      if (toggleBtn) {
+        toggleBtn.textContent = enabled ? 'ปิดโหมดจัดเลย์เอาต์' : 'จัดเลย์เอาต์';
+        toggleBtn.className = enabled
+          ? 'px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500 text-slate-950 shadow-sm transition cursor-pointer shrink-0'
+          : 'px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 dark:hover:bg-amber-900/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 transition cursor-pointer shrink-0';
+      }
+
+      document.querySelectorAll('.widget-edit-bar').forEach((bar) => {
+        bar.classList.toggle('hidden', !enabled);
+        bar.classList.toggle('flex', enabled);
+      });
+
+      document.querySelectorAll('.widget-resize-handle').forEach((h) => {
+        h.classList.toggle('hidden', !enabled);
+        h.classList.toggle('flex', enabled);
+      });
+
+      const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+      document.querySelectorAll('.widget-card').forEach((card) => {
+        card.setAttribute('draggable', enabled && !isFree ? 'true' : 'false');
+      });
+    }
+
+    function setupLayoutEditorEvents() {
+      const toggleBtn = document.getElementById('toggleLayoutEditBtn');
+      const doneBtn = document.getElementById('doneLayoutEditBtn');
+      const resetLayoutBtn = document.getElementById('resetLayoutOnlyBtn');
+      const modeGridBtn = document.getElementById('modeGridLayoutBtn');
+      const modeFreeBtn = document.getElementById('modeFreeLayoutBtn');
+      const grid = document.getElementById('customWidgetsGrid');
+
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => setLayoutEditMode(!isLayoutEditMode));
+      }
+      if (doneBtn) {
+        doneBtn.addEventListener('click', () => {
+          setLayoutEditMode(false);
+          showToast('บันทึกการจัดเลย์เอาต์เรียบร้อยแล้ว');
+        });
+      }
+      if (modeGridBtn) {
+        modeGridBtn.addEventListener('click', () => {
+          state.layoutConfig.mode = 'grid';
+          applyLayoutConfig();
+          setLayoutEditMode(isLayoutEditMode);
+          autoSaveState();
+          if (mainChartInstance) mainChartInstance.resize();
+          showToast('เปลี่ยนเป็นโหมดจัดตารางอัตโนมัติแล้ว');
+        });
+      }
+      if (modeFreeBtn) {
+        modeFreeBtn.addEventListener('click', () => {
+          if (window.innerWidth < 1024) {
+            showToast('โหมดลากวางอิสระทุกพิกัดใช้งานได้บนหน้าจอคอมพิวเตอร์ / แท็บเล็ตแนวนอน');
+            return;
+          }
+          state.layoutConfig.mode = 'free';
+          applyLayoutConfig();
+          setLayoutEditMode(isLayoutEditMode);
+          autoSaveState();
+          if (mainChartInstance) mainChartInstance.resize();
+          showToast('เปิดโหมดลากวางอิสระทุกพิกัด (Free Canvas) แล้ว');
+        });
+      }
+      if (resetLayoutBtn) {
+        resetLayoutBtn.addEventListener('click', () => {
+          state.layoutConfig = JSON.parse(JSON.stringify(DEFAULT_STATE.layoutConfig));
+          applyLayoutConfig();
+          setLayoutEditMode(isLayoutEditMode);
+          autoSaveState();
+          if (mainChartInstance) mainChartInstance.resize();
+          showToast('คืนค่าเลย์เอาต์เริ่มต้นเรียบร้อยแล้ว');
+        });
+      }
+
+      window.addEventListener('resize', () => {
+        applyLayoutConfig();
+        if (mainChartInstance) mainChartInstance.resize();
+      });
+
+      if (grid) {
+        let draggedWidgetId = null;
+        let topZCounter = 20;
+
+        grid.querySelectorAll('.widget-card').forEach((card) => {
+          const wId = card.getAttribute('data-widget-id');
+          if (!wId) return;
+
+          // --- 1. รองรับการลากวางแบบสลับช่องในโหมดตารางอัตโนมัติ (Grid Drag & Drop) ---
+          card.addEventListener('dragstart', (e) => {
+            const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+            if (!isLayoutEditMode || isFree) {
+              e.preventDefault();
+              return;
+            }
+            draggedWidgetId = wId;
+            card.classList.add('is-dragging');
+            if (e.dataTransfer) {
+              e.dataTransfer.effectAllowed = 'move';
+              e.dataTransfer.setData('text/plain', wId);
+            }
+          });
+
+          card.addEventListener('dragover', (e) => {
+            const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+            if (!isLayoutEditMode || isFree || !draggedWidgetId || draggedWidgetId === wId) return;
+            e.preventDefault();
+            card.classList.add('drag-over-target');
+          });
+
+          card.addEventListener('dragleave', () => {
+            card.classList.remove('drag-over-target');
+          });
+
+          card.addEventListener('drop', (e) => {
+            const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+            if (!isLayoutEditMode || isFree || !draggedWidgetId || draggedWidgetId === wId) return;
+            e.preventDefault();
+            card.classList.remove('drag-over-target');
+
+            const order = state.layoutConfig.order;
+            const fromIdx = order.indexOf(draggedWidgetId);
+            const toIdx = order.indexOf(wId);
+            if (fromIdx !== -1 && toIdx !== -1) {
+              order.splice(fromIdx, 1);
+              order.splice(toIdx, 0, draggedWidgetId);
+              applyLayoutConfig();
+              autoSaveState();
+              if (mainChartInstance) mainChartInstance.resize();
+            }
+          });
+
+          card.addEventListener('dragend', () => {
+            draggedWidgetId = null;
+            grid.querySelectorAll('.widget-card').forEach((c) => {
+              c.classList.remove('is-dragging', 'drag-over-target');
+            });
+          });
+
+          // --- 2. รองรับการลากย้ายตำแหน่งทั้งแบบอิสระทุกพิกัด (Free X/Y) และบนมือถือ ---
+          const dragHandle = card.querySelector('.widget-drag-handle');
+          if (dragHandle) {
+            dragHandle.addEventListener('pointerdown', (e) => {
+              const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+              if (!isLayoutEditMode || !isFree) return;
+              e.preventDefault();
+              e.stopPropagation();
+
+              topZCounter += 1;
+              if (!state.layoutConfig.freeRects) state.layoutConfig.freeRects = {};
+              const cur = state.layoutConfig.freeRects[wId] || {
+                x: card.offsetLeft,
+                y: card.offsetTop,
+                w: card.offsetWidth,
+                h: card.offsetHeight,
+              };
+              cur.z = topZCounter;
+              state.layoutConfig.freeRects[wId] = cur;
+              card.style.zIndex = String(topZCounter);
+              card.classList.add('is-dragging');
+
+              const startX = e.clientX;
+              const startY = e.clientY;
+              const origX = cur.x;
+              const origY = cur.y;
+              const gridW = grid.getBoundingClientRect().width || window.innerWidth - 64;
+
+              const onMove = (mv) => {
+                const nextX = Math.min(Math.max(0, gridW - cur.w), Math.max(0, Math.round(origX + (mv.clientX - startX))));
+                const nextY = Math.max(0, Math.round(origY + (mv.clientY - startY)));
+                cur.x = nextX;
+                cur.y = nextY;
+                card.style.left = `${nextX}px`;
+                card.style.top = `${nextY}px`;
+                const neededH = nextY + card.offsetHeight + 48;
+                if (neededH > parseInt(grid.style.minHeight || '0', 10)) {
+                  grid.style.minHeight = `${neededH}px`;
+                }
+              };
+
+              const onUp = () => {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                card.classList.remove('is-dragging');
+                applyLayoutConfig();
+                autoSaveState();
+              };
+
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
+            });
+
+            let touchHoverCard = null;
+            dragHandle.addEventListener('touchstart', () => {
+              const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+              if (!isLayoutEditMode || isFree) return;
+              card.classList.add('is-dragging');
+            }, { passive: true });
+
+            dragHandle.addEventListener('touchmove', (e) => {
+              const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+              if (!isLayoutEditMode || isFree) return;
+              const t = e.touches[0];
+              if (!t) return;
+              const elUnder = document.elementFromPoint(t.clientX, t.clientY);
+              const targetCard = elUnder ? elUnder.closest('.widget-card') : null;
+              if (touchHoverCard && touchHoverCard !== targetCard) {
+                touchHoverCard.classList.remove('drag-over-target');
+              }
+              if (targetCard && targetCard !== card) {
+                targetCard.classList.add('drag-over-target');
+                touchHoverCard = targetCard;
+              } else {
+                touchHoverCard = null;
+              }
+            }, { passive: true });
+
+            dragHandle.addEventListener('touchend', () => {
+              const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+              if (isFree) return;
+              card.classList.remove('is-dragging');
+              if (touchHoverCard) {
+                const targetId = touchHoverCard.getAttribute('data-widget-id');
+                touchHoverCard.classList.remove('drag-over-target');
+                const order = state.layoutConfig.order;
+                const fromIdx = order.indexOf(wId);
+                const toIdx = order.indexOf(targetId);
+                if (fromIdx !== -1 && toIdx !== -1) {
+                  order.splice(fromIdx, 1);
+                  order.splice(toIdx, 0, wId);
+                  applyLayoutConfig();
+                  autoSaveState();
+                  if (mainChartInstance) mainChartInstance.resize();
+                }
+                touchHoverCard = null;
+              }
+            });
+          }
+
+          // --- 3. รองรับการลากมุมขวาล่างเพื่อยืด-หดขนาดช่อง (รองรับทั้งโหมดตารางและโหมดอิสระทุกพิกัด) ---
+          const resizeHandle = card.querySelector('.widget-resize-handle');
+          if (resizeHandle) {
+            resizeHandle.addEventListener('pointerdown', (e) => {
+              if (!isLayoutEditMode) return;
+              e.preventDefault();
+              e.stopPropagation();
+              card.setAttribute('draggable', 'false');
+
+              const isFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+              const startX = e.clientX;
+              const startY = e.clientY;
+              const startW = card.getBoundingClientRect().width;
+              const startH = card.getBoundingClientRect().height;
+              const gridW = grid.getBoundingClientRect().width || 1200;
+              const allowedSpans = [4, 5, 6, 7, 8, 12];
+
+              const onPointerMove = (mv) => {
+                const newW = Math.max(280, Math.round(startW + (mv.clientX - startX)));
+                const newH = Math.max(160, Math.round(startH + (mv.clientY - startY)));
+
+                if (isFree) {
+                  if (!state.layoutConfig.freeRects) state.layoutConfig.freeRects = {};
+                  const cur = state.layoutConfig.freeRects[wId] || { x: card.offsetLeft, y: card.offsetTop, w: startW, h: startH };
+                  cur.w = Math.min(gridW - cur.x, newW);
+                  cur.h = newH;
+                  state.layoutConfig.freeRects[wId] = cur;
+                  applyLayoutConfig();
+                  if (mainChartInstance) mainChartInstance.resize();
+                } else {
+                  const rawCols = Math.round((newW / gridW) * 12);
+                  const nearestSpan = allowedSpans.reduce((prev, curr) =>
+                    Math.abs(curr - rawCols) < Math.abs(prev - rawCols) ? curr : prev
+                  );
+
+                  state.layoutConfig.spans[wId] = nearestSpan;
+                  if (!state.layoutConfig.minHeights) state.layoutConfig.minHeights = {};
+                  state.layoutConfig.minHeights[wId] = newH;
+
+                  applyLayoutConfig();
+                  if (wId === 'w_chart') {
+                    const chartWrap = document.getElementById('chartHeightWrapper');
+                    if (chartWrap) chartWrap.style.height = `${Math.max(220, newH - 120)}px`;
+                    if (mainChartInstance) mainChartInstance.resize();
+                  }
+                }
+              };
+
+              const onPointerUp = () => {
+                window.removeEventListener('pointermove', onPointerMove);
+                window.removeEventListener('pointerup', onPointerUp);
+                const stillFree = state.layoutConfig?.mode === 'free' && window.innerWidth >= 1024;
+                if (isLayoutEditMode && !stillFree) card.setAttribute('draggable', 'true');
+                autoSaveState();
+                if (mainChartInstance) mainChartInstance.resize();
+              };
+
+              window.addEventListener('pointermove', onPointerMove);
+              window.addEventListener('pointerup', onPointerUp);
+            });
+          }
+
+          const upBtn = card.querySelector('button[data-act="up"]');
+          const downBtn = card.querySelector('button[data-act="down"]');
+          const spanSel = card.querySelector('select[data-act="span"]');
+          const colBtn = card.querySelector('button[data-act="collapse"]');
+
+          if (upBtn) {
+            upBtn.addEventListener('click', () => {
+              const order = state.layoutConfig.order;
+              const idx = order.indexOf(wId);
+              if (idx > 0) {
+                [order[idx - 1], order[idx]] = [order[idx], order[idx - 1]];
+                applyLayoutConfig();
+                autoSaveState();
+              }
+            });
+          }
+
+          if (downBtn) {
+            downBtn.addEventListener('click', () => {
+              const order = state.layoutConfig.order;
+              const idx = order.indexOf(wId);
+              if (idx !== -1 && idx < order.length - 1) {
+                [order[idx + 1], order[idx]] = [order[idx], order[idx + 1]];
+                applyLayoutConfig();
+                autoSaveState();
+              }
+            });
+          }
+
+          if (spanSel) {
+            spanSel.addEventListener('change', () => {
+              state.layoutConfig.spans[wId] = Number(spanSel.value) || 6;
+              applyLayoutConfig();
+              autoSaveState();
+              if (mainChartInstance) mainChartInstance.resize();
+            });
+          }
+
+          if (colBtn) {
+            colBtn.addEventListener('click', () => {
+              const cur = Boolean(state.layoutConfig.collapsed[wId]);
+              state.layoutConfig.collapsed[wId] = !cur;
+              applyLayoutConfig();
+              autoSaveState();
+              if (mainChartInstance) mainChartInstance.resize();
+            });
+          }
+        });
+      }
+
+      document.querySelectorAll('.chart-h-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const hCls = btn.getAttribute('data-chart-h');
+          if (!hCls) return;
+          state.layoutConfig.chartHeightClass = hCls;
+          applyLayoutConfig();
+          autoSaveState();
+          if (mainChartInstance) mainChartInstance.resize();
+        });
       });
     }
 
@@ -2016,11 +3132,111 @@
     }
 
     function bindControlEvents() {
-      // ซิงค์ช่องจำนวนเงินมีลูกน้ำคั่นหลักพัน
+      // ปุ่มเปิด-ปิดโหมดจัดการหุ้น (เพิ่ม/ลบ)
+      const toggleStockManageBtn = document.getElementById('toggleStockManageBtn');
+      if (toggleStockManageBtn) {
+        toggleStockManageBtn.addEventListener('click', () => {
+          setStockManageMode(!isStockManageMode);
+          updateDashboard();
+        });
+      }
+      document.querySelectorAll('.section-stock-manage-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          setStockManageMode(!isStockManageMode);
+          updateDashboard();
+        });
+      });
+
+      // ปุ่มยืนยัน / ยกเลิกในหน้าต่างลบหุ้น
+      const cancelDeleteBtn = document.getElementById('cancelDeleteStockBtn');
+      const confirmDeleteBtn = document.getElementById('confirmDeleteStockBtn');
+      if (cancelDeleteBtn) {
+        cancelDeleteBtn.addEventListener('click', closeDeleteStockConfirm);
+      }
+      if (confirmDeleteBtn) {
+        confirmDeleteBtn.addEventListener('click', () => {
+          if (!pendingDeleteStock) return;
+          const { type, id, ticker } = pendingDeleteStock;
+          if (type === 'div' && state.divStocks.length > 1) {
+            state.divStocks = state.divStocks.filter((s) => s.id !== id);
+          } else if (type === 'growth' && state.growthStocks.length > 1) {
+            state.growthStocks = state.growthStocks.filter((s) => s.id !== id);
+          }
+          closeDeleteStockConfirm();
+          renderDynamicStockEditors();
+          updateDashboard();
+          showToast(`ลบหุ้น ${ticker} ออกจากพอร์ตเรียบร้อยแล้ว`);
+        });
+      }
+
+      // ปุ่มเพิ่มหุ้นปันผลใหม่
+      const addDivBtn = document.getElementById('addDivStockBtn');
+      const newDivTicker = document.getElementById('newDivTickerInput');
+      const newDivDesc = document.getElementById('newDivDescInput');
+      if (addDivBtn && newDivTicker) {
+        const handleAddDiv = () => {
+          const ticker = newDivTicker.value.trim().toUpperCase();
+          if (!ticker) {
+            showToast('กรุณากรอกชื่อย่อหุ้นปันผลก่อนกดเพิ่ม');
+            newDivTicker.focus();
+            return;
+          }
+          const desc = newDivDesc ? newDivDesc.value.trim() : '';
+          state.divStocks.push({
+            id: `div_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+            ticker,
+            desc,
+            init: 500000,
+            yield: 8.0,
+            reinvestPct: 0,
+          });
+          newDivTicker.value = '';
+          if (newDivDesc) newDivDesc.value = '';
+          renderDynamicStockEditors();
+          updateDashboard();
+          showToast(`เพิ่มหุ้นปันผล ${ticker} เรียบร้อยแล้ว`);
+        };
+        addDivBtn.addEventListener('click', handleAddDiv);
+        newDivTicker.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') handleAddDiv();
+        });
+      }
+
+      // ปุ่มเพิ่มหุ้นเติบโต Step-Up DCA ใหม่
+      const addGrowthBtn = document.getElementById('addGrowthStockBtn');
+      const newGrowthTicker = document.getElementById('newGrowthTickerInput');
+      const newGrowthDesc = document.getElementById('newGrowthDescInput');
+      if (addGrowthBtn && newGrowthTicker) {
+        const handleAddGrowth = () => {
+          const ticker = newGrowthTicker.value.trim().toUpperCase();
+          if (!ticker) {
+            showToast('กรุณากรอกชื่อย่อหุ้นเติบโตก่อนกดเพิ่ม');
+            newGrowthTicker.focus();
+            return;
+          }
+          const desc = newGrowthDesc ? newGrowthDesc.value.trim() : '';
+          state.growthStocks.push({
+            id: `gr_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+            ticker,
+            desc,
+            init: 0,
+            allocPct: 0,
+            growthRate: 0,
+          });
+          newGrowthTicker.value = '';
+          if (newGrowthDesc) newGrowthDesc.value = '';
+          renderDynamicStockEditors();
+          updateDashboard();
+          showToast(`เพิ่มหุ้นเติบโต ${ticker} เรียบร้อยแล้ว`);
+        };
+        addGrowthBtn.addEventListener('click', handleAddGrowth);
+        newGrowthTicker.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') handleAddGrowth();
+        });
+      }
+
+      // ซิงค์ช่องจำนวนเงินมีลูกน้ำคั่นหลักพัน (ส่วนที่ 2)
       const currencyBindings = [
-        ['qqqiInit', 'qqqiInitNum', 'qqqiInit'],
-        ['spyiInit', 'spyiInitNum', 'spyiInit'],
-        ['schdInit', 'schdInitNum', 'schdInit'],
         ['personalCash', 'personalCashNum', 'personalCash'],
         ['stepUpCash', 'stepUpCashNum', 'stepUpCash'],
         ['dcaStart', 'dcaStartNum', 'dcaStart'],
@@ -2052,9 +3268,6 @@
 
       // ซิงค์ช่องเปอร์เซ็นต์และจำนวนเดือน
       const numericBindings = [
-        ['qqqiYield', 'qqqiYieldNum', 'qqqiYield'],
-        ['spyiYield', 'spyiYieldNum', 'spyiYield'],
-        ['schdYield', 'schdYieldNum', 'schdYield'],
         ['taxRate', 'taxRateNum', 'taxRate'],
         ['priceGrowth', 'priceGrowthNum', 'priceGrowth'],
         ['simMonths', 'simMonthsNum', 'simMonths'],
@@ -2083,41 +3296,42 @@
         }
       });
 
-      // ปุ่มรีเซ็ต Price Growth เป็น 0%
       const resetPureDivBtn = document.getElementById('resetPureDivBtn');
       if (resetPureDivBtn) {
         resetPureDivBtn.addEventListener('click', () => {
           state.priceGrowth = 0;
           syncInputsFromState();
           updateDashboard();
-          showToast('รีเซ็ตอัตราเติบโตของราคาหุ้นเป็น 0% (ปันผลเพียวๆ)');
+          showToast('รีเซ็ตอัตราเติบโตของราคาหุ้นปันผลเป็น 0%');
         });
       }
 
-      // สไลเดอร์แบ่งเงินปันผลทบต้นเข้า 3 กองทุน
-      document.querySelectorAll('.reinvest-slider').forEach((el) => {
-        el.addEventListener('input', () => {
-          const k = el.getAttribute('data-reinvest');
-          if (k) {
-            state.reinvestAlloc[k] = parseInt(el.value, 10) || 0;
-            updateDashboard();
-          }
+      const resetGrowthRateZeroBtn = document.getElementById('resetGrowthRateZeroBtn');
+      if (resetGrowthRateZeroBtn) {
+        resetGrowthRateZeroBtn.addEventListener('click', () => {
+          state.dcaReturnRate = 0;
+          state.growthStocks.forEach((gs) => { gs.growthRate = 0; });
+          syncInputsFromState();
+          updateDashboard();
+          showToast('รีเซ็ตอัตราเติบโตพอร์ตหุ้นเติบโตทั้งหมดเป็น 0%');
         });
-      });
+      }
 
       const matchInitReinvestBtn = document.getElementById('matchInitReinvestBtn');
       if (matchInitReinvestBtn) {
         matchInitReinvestBtn.addEventListener('click', () => {
-          const tot = state.qqqiInit + state.spyiInit + state.schdInit;
-          if (tot > 0) {
-            const q = Math.round((state.qqqiInit / tot) * 100);
-            const s = Math.round((state.spyiInit / tot) * 100);
-            const c = Math.max(0, 100 - q - s);
-            state.reinvestAlloc = { qqqi: q, spyi: s, schd: c };
-          } else {
-            state.reinvestAlloc = { qqqi: 34, spyi: 33, schd: 33 };
-          }
-          syncInputsFromState();
+          const tot = state.divStocks.reduce((acc, st) => acc + (Number(st.init) || 0), 0);
+          let rem = 100;
+          state.divStocks.forEach((st, idx) => {
+            if (idx === state.divStocks.length - 1) {
+              st.reinvestPct = Math.max(0, rem);
+            } else {
+              const w = tot > 0 ? Math.round((st.init / tot) * 100) : Math.floor(100 / state.divStocks.length);
+              st.reinvestPct = w;
+              rem -= w;
+            }
+          });
+          renderDynamicStockEditors();
           updateDashboard();
           showToast('ปรับสัดส่วนทบต้นให้ตรงกับสัดส่วนเงินต้นเริ่มต้นแล้ว');
         });
@@ -2126,52 +3340,38 @@
       const normalizeReinvestBtn = document.getElementById('normalizeReinvestBtn');
       if (normalizeReinvestBtn) {
         normalizeReinvestBtn.addEventListener('click', () => {
-          const sum = state.reinvestAlloc.qqqi + state.reinvestAlloc.spyi + state.reinvestAlloc.schd;
-          if (sum > 0) {
-            const q = Math.round((state.reinvestAlloc.qqqi / sum) * 100);
-            const s = Math.round((state.reinvestAlloc.spyi / sum) * 100);
-            const c = Math.max(0, 100 - q - s);
-            state.reinvestAlloc = { qqqi: q, spyi: s, schd: c };
-          } else {
-            state.reinvestAlloc = { qqqi: 50, spyi: 33, schd: 17 };
-          }
-          syncInputsFromState();
+          const sum = state.divStocks.reduce((acc, st) => acc + (Number(st.reinvestPct) || 0), 0);
+          let rem = 100;
+          state.divStocks.forEach((st, idx) => {
+            if (idx === state.divStocks.length - 1) {
+              st.reinvestPct = Math.max(0, rem);
+            } else {
+              const v = sum > 0 ? Math.round((st.reinvestPct / sum) * 100) : Math.floor(100 / state.divStocks.length);
+              st.reinvestPct = v;
+              rem -= v;
+            }
+          });
+          renderDynamicStockEditors();
           updateDashboard();
           showToast('ปรับสัดส่วนทบต้นรวมเป็น 100% เรียบร้อย');
         });
       }
 
-      // สไลเดอร์สัดส่วน DCA 5 ตัว
-      document.querySelectorAll('.alloc-slider').forEach((el) => {
-        el.addEventListener('input', () => {
-          const k = el.getAttribute('data-alloc');
-          if (k) {
-            state.alloc[k] = parseInt(el.value, 10) || 0;
-            updateDashboard();
-          }
-        });
-      });
-
       const normalizeAllocBtn = document.getElementById('normalizeAllocBtn');
       if (normalizeAllocBtn) {
         normalizeAllocBtn.addEventListener('click', () => {
-          const keys = ['qqqm', 'lly', 'gold', 'tsmc', 'googl'];
-          const sum = keys.reduce((acc, k) => acc + state.alloc[k], 0);
-          if (sum > 0) {
-            let rem = 100;
-            keys.forEach((k, idx) => {
-              if (idx === keys.length - 1) {
-                state.alloc[k] = Math.max(0, rem);
-              } else {
-                const v = Math.round((state.alloc[k] / sum) * 100);
-                state.alloc[k] = v;
-                rem -= v;
-              }
-            });
-          } else {
-            state.alloc = { qqqm: 20, lly: 20, gold: 20, tsmc: 20, googl: 20 };
-          }
-          syncInputsFromState();
+          const sum = state.growthStocks.reduce((acc, gs) => acc + (Number(gs.allocPct) || 0), 0);
+          let rem = 100;
+          state.growthStocks.forEach((gs, idx) => {
+            if (idx === state.growthStocks.length - 1) {
+              gs.allocPct = Math.max(0, rem);
+            } else {
+              const v = sum > 0 ? Math.round((gs.allocPct / sum) * 100) : Math.floor(100 / state.growthStocks.length);
+              gs.allocPct = v;
+              rem -= v;
+            }
+          });
+          renderDynamicStockEditors();
           updateDashboard();
           showToast('ปรับสัดส่วน Step-Up DCA รวมเป็น 100% แล้ว');
         });
@@ -2315,6 +3515,7 @@
           try {
             localStorage.removeItem(STORAGE_STATE_KEY);
           } catch (e) {}
+          applyLayoutConfig();
           syncInputsFromState();
           updateDashboard();
           showToast('รีเซ็ตกลับเป็นค่าเริ่มต้นตามแผนคุณไนท์เรียบร้อย');
@@ -2325,8 +3526,10 @@
     window.addEventListener('DOMContentLoaded', () => {
       initTheme();
       loadSavedState();
+      applyLayoutConfig();
       syncInputsFromState();
       setupPinEvents();
+      setupLayoutEditorEvents();
       bindControlEvents();
       updateDashboard();
     });
