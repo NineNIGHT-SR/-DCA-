@@ -101,11 +101,34 @@
     .dark .table-scroll::-webkit-scrollbar-thumb {
       background: #475569;
     }
+
+    /* ปรับแต่งขนาดจุดสัมผัสสำหรับหน้าจอมือถือ (เช่น Samsung Galaxy S23 Ultra) */
+    @media (max-width: 768px) {
+      input[type="range"].custom-slider {
+        height: 8px;
+      }
+      input[type="range"].custom-slider::-webkit-slider-thumb {
+        width: 24px;
+        height: 24px;
+      }
+      input[type="range"].custom-slider::-moz-range-thumb {
+        width: 24px;
+        height: 24px;
+      }
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
-<body class="dark bg-slate-950 text-slate-100 min-h-screen transition-colors duration-200">
+<body class="dark bg-slate-950 text-slate-100 min-h-screen transition-colors duration-200 pb-20 lg:pb-6">
   <!-- กล่องแจ้งเตือนแบบนุ่มนวล -->
-  <div id="toastBox" class="fixed bottom-5 right-5 z-[60] hidden max-w-sm rounded-2xl bg-slate-900 text-white dark:bg-emerald-600 px-4 py-3 text-sm font-medium shadow-xl border border-white/10 transition-all">
+  <div id="toastBox" class="fixed bottom-20 lg:bottom-5 right-4 left-4 sm:left-auto sm:right-5 z-[60] hidden max-w-sm mx-auto sm:mx-0 rounded-2xl bg-slate-900 text-white dark:bg-emerald-600 px-4 py-3 text-sm font-medium shadow-xl border border-white/10 transition-all text-center sm:text-left">
     <span id="toastMessage"></span>
   </div>
 
@@ -162,10 +185,6 @@
       >
         ปลดล็อกเข้าดูข้อมูล
       </button>
-
-      <p class="text-[11px] text-slate-400 dark:text-slate-500">
-        รหัสเริ่มต้นคือ <strong class="text-slate-600 dark:text-slate-300">พ่อมึงตาย</strong> (เปลี่ยนรหัส 4–6 หลักของคุณเองได้หลังเข้าสู่ระบบ)
-      </p>
     </div>
   </div>
 
@@ -211,57 +230,95 @@
     </div>
   </div>
 
-  <!-- แถบส่วนหัวหลัก (Header) -->
-  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-heading font-bold text-lg shadow-sm shrink-0">
-          ฿
-        </div>
-        <div class="min-w-0">
-          <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
-            จำลองเงินสดปันผลเพียวๆ QQQI + SPYI + SCHD & Step-Up DCA
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
-            โหมด Pure Dividend Cash Flow (ตัดราคาหุ้นขึ้นลงออก 0%) ดูยอดปันผลที่ได้ ยอดถอนใช้ และเงินสดทบต้นเพียวๆ
-          </p>
+  <!-- หน้าต่างซิงค์ข้อมูลข้ามอุปกรณ์ (คอม <-> Samsung Galaxy S23 Ultra) -->
+  <div id="syncDeviceModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-heading font-bold text-slate-900 dark:text-white">ซิงค์ข้อมูลข้ามอุปกรณ์ (คอม ↔ มือถือ)</h3>
+        <button id="closeSyncModalBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        ระบบบันทึกอัตโนมัติในเครื่องนี้ให้ตลอดเวลา หากต้องการส่งตัวเลขชุดนี้ไปเปิดบน <strong>Samsung Galaxy S23 Ultra</strong> หรือคอมพิวเตอร์อีกเครื่อง สามารถคัดลอก <strong>ลิงก์ซิงค์</strong> หรือ <strong>รหัสสำรอง</strong> ไปเปิดได้ทันที
+      </p>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">1. คัดลอกลิงก์พร้อมข้อมูลพอร์ต (เปิดในมือถือแล้วข้อมูลมาทันที)</label>
+        <div class="flex gap-2">
+          <input id="syncShareUrlInput" type="text" readonly class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs text-slate-700 dark:text-slate-300 focus:outline-none" />
+          <button id="copySyncUrlBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 cursor-pointer">คัดลอกลิงก์</button>
         </div>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="space-y-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+        <label for="syncCodeBox" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">2. หรือวางรหัสข้อมูลจากเครื่องอื่นเพื่อนำเข้า</label>
+        <textarea id="syncCodeBox" rows="3" placeholder="วางรหัสข้อมูลที่นี่แล้วกดนำเข้า..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 p-2.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <button id="copySyncCodeBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer">คัดลอกรหัสชุดนี้</button>
+          <button id="importSyncCodeBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">นำเข้าข้อมูล</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- แถบส่วนหัวหลัก (Header) -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-2.5">
+      <div class="flex items-center justify-between gap-2.5 min-w-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-heading font-bold text-base sm:text-lg shadow-sm shrink-0">
+            ฿
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                พอร์ตปันผล QQQI + SPYI + SCHD & DCA
+              </h1>
+              <span id="autoSaveBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                บันทึกอัตโนมัติ
+              </span>
+            </div>
+            <p class="text-[11px] sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+              โหมด Pure Dividend Cash Flow (ตัดราคาหุ้นขึ้นลงออก 0%) ดูเงินสดทบต้นเพียวๆ
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ปุ่มเครื่องมือเลื่อนแนวนอนได้ลื่นๆ บนมือถือ -->
+      <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
         <button
-          id="saveLocalBtn"
+          id="openSyncModalBtn"
           type="button"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer"
-          title="บันทึกตัวเลขที่คุณปรับไว้ล่าสุดลงในเครื่องนี้"
+          class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer shrink-0"
         >
-          บันทึกค่าพอร์ต
+          ซิงค์ข้ามเครื่อง
         </button>
         <button
           id="openChangePinBtn"
           type="button"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+          class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0"
         >
           ตั้งรหัส PIN
         </button>
         <button
           id="lockNowBtn"
           type="button"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition cursor-pointer"
+          class="px-3 py-2 rounded-xl text-xs font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition cursor-pointer shrink-0"
         >
           ล็อกหน้าจอ
         </button>
         <button
           id="resetBtn"
           type="button"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+          class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer shrink-0"
         >
-          รีเซ็ตค่าเริ่มต้น
+          รีเซ็ตค่า
         </button>
         <button
           id="themeToggleBtn"
           type="button"
-          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition cursor-pointer"
+          class="px-3 py-2 rounded-xl text-xs font-medium bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition cursor-pointer shrink-0"
           aria-label="สลับโหมดสี"
         >
           <span id="themeIconText">โหมดสว่าง</span>
@@ -271,7 +328,7 @@
   </header>
 
   <!-- พื้นที่เนื้อหาหลัก -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+  <main class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
     <!-- แถบสรุปภาพรวมแผนปัจจุบัน -->
     <section class="rounded-2xl bg-gradient-to-r from-slate-800 via-slate-900 to-emerald-950 text-white p-4 sm:p-5 shadow-md border border-slate-700/60">
       <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -279,7 +336,7 @@
           <span class="inline-block text-[11px] font-heading font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-0.5 rounded-full mb-1.5">
             สรุปโครงสร้างแผนการลงทุนปัจจุบัน
           </span>
-          <p id="planHeadline" class="text-sm sm:text-base font-medium leading-relaxed text-slate-100">
+          <p id="planHeadline" class="text-xs sm:text-base font-medium leading-relaxed text-slate-100">
             กำลังคำนวณแผนการลงทุน...
           </p>
         </div>
@@ -294,51 +351,51 @@
       </div>
     </section>
 
-    <!-- การ์ด KPI สรุปผลลัพธ์สำคัญ 5 ใบ -->
-    <section aria-label="ผลลัพธ์สำคัญกระแสเงินสดปันผลเพียวๆ" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
-      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">1. ปันผลสุทธิเดือนที่ 1 (หลังภาษี 15%)</p>
-        <p id="kpiFirstMonthDiv" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">฿0</p>
-        <p id="kpiFirstMonthReinvestSub" class="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">เหลือทบต้นเดือนแรก -</p>
+    <!-- การ์ด KPI สรุปผลลัพธ์สำคัญ 5 ใบ (จัดเรียง 2 คอลัมน์บนมือถือ S23 Ultra ให้อ่านง่ายไม่ยาวเกินไป) -->
+    <section id="secSummary" aria-label="ผลลัพธ์สำคัญกระแสเงินสดปันผลเพียวๆ" class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 scroll-mt-20">
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-3.5 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">1. ปันผลสุทธิเดือนที่ 1</p>
+        <p id="kpiFirstMonthDiv" class="mt-1 text-lg sm:text-2xl font-heading font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">฿0</p>
+        <p id="kpiFirstMonthReinvestSub" class="mt-1 text-[11px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums truncate">เหลือทบต้นเดือนแรก -</p>
       </div>
 
-      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border-2 border-indigo-500/40 dark:border-indigo-500/30 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">2. ปันผลสุทธิ/เดือน (เดือนสุดท้าย)</p>
-        <p id="kpiLastMonthDiv" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">฿0</p>
-        <p id="kpiLastMonthDivDiffSub" class="mt-1 text-xs text-slate-600 dark:text-slate-400 tabular-nums">เพิ่มขึ้นจากเดือนแรก -</p>
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-3.5 sm:p-5 border-2 border-indigo-500/40 dark:border-indigo-500/30 shadow-sm">
+        <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">2. ปันผลสุทธิ (เดือนท้าย)</p>
+        <p id="kpiLastMonthDiv" class="mt-1 text-lg sm:text-2xl font-heading font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">฿0</p>
+        <p id="kpiLastMonthDivDiffSub" class="mt-1 text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 tabular-nums truncate">เพิ่มขึ้นจากเดือนแรก -</p>
       </div>
 
-      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border-2 border-emerald-500/40 dark:border-emerald-500/30 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">3. เงินสดเหลือทบต้น/เดือน (เดือนสุดท้าย)</p>
-        <p id="kpiLastMonthReinvest" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">฿0</p>
-        <p id="kpiLastMonthWithdrawSub" class="mt-1 text-xs text-amber-600 dark:text-amber-400 font-medium tabular-nums">หักถอนใช้+DCA -/ด.</p>
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-3.5 sm:p-5 border-2 border-emerald-500/40 dark:border-emerald-500/30 shadow-sm">
+        <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">3. เหลือทบต้น (เดือนท้าย)</p>
+        <p id="kpiLastMonthReinvest" class="mt-1 text-lg sm:text-2xl font-heading font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">฿0</p>
+        <p id="kpiLastMonthWithdrawSub" class="mt-1 text-[11px] sm:text-xs text-amber-600 dark:text-amber-400 font-medium tabular-nums truncate">หักถอนใช้+DCA -/ด.</p>
       </div>
 
-      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
-        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">4. เงินต้นสะสมพอร์ตปันผล (3 กองทุน)</p>
-        <p id="kpiDivPortfolio" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-slate-900 dark:text-white tabular-nums">฿0</p>
-        <p id="kpiDivPortfolioSub" class="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">โตจากเงินปันผลทบต้น -</p>
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-3.5 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">4. พอร์ตปันผล (3 กองทุน)</p>
+        <p id="kpiDivPortfolio" class="mt-1 text-lg sm:text-2xl font-heading font-bold text-slate-900 dark:text-white tabular-nums">฿0</p>
+        <p id="kpiDivPortfolioSub" class="mt-1 text-[11px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums truncate">โตจากเงินปันผลทบต้น -</p>
       </div>
 
-      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm sm:col-span-2 xl:col-span-1">
-        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">5. พอร์ต DCA 5 ตัว & รวมทั้ง 2 พอร์ต</p>
-        <p id="kpiTotalPortfolio" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-violet-600 dark:text-violet-400 tabular-nums">฿0</p>
-        <p id="kpiDcaPortfolioSub" class="mt-1 text-xs text-slate-600 dark:text-slate-400 tabular-nums">เฉพาะพอร์ต DCA 5 ตัว -</p>
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-3.5 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm col-span-2 lg:col-span-1">
+        <p class="text-[11px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">5. พอร์ต DCA 5 ตัว & รวมทั้ง 2 พอร์ต</p>
+        <p id="kpiTotalPortfolio" class="mt-1 text-lg sm:text-2xl font-heading font-bold text-violet-600 dark:text-violet-400 tabular-nums">฿0</p>
+        <p id="kpiDcaPortfolioSub" class="mt-1 text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 tabular-nums">เฉพาะพอร์ต DCA 5 ตัว -</p>
       </div>
     </section>
 
     <!-- โครงสร้างหลัก 2 คอลัมน์ -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
       <!-- คอลัมน์ซ้าย: แถบควบคุมพารามิเตอร์ -->
-      <aside class="lg:col-span-5 space-y-6">
+      <aside id="secInputs" class="lg:col-span-5 space-y-5 sm:space-y-6 scroll-mt-20">
         <!-- ส่วนที่ 1: พอร์ตปันผลหลัก -->
-        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <section class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
           <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
             <div>
               <h2 class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 1: พอร์ตปันผลหลัก (3 กองทุน)</h2>
-              <p class="text-xs text-slate-500 dark:text-slate-400">กำหนดเงินต้นและอัตราปันผลแยกแต่ละกองทุน</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">กำหนดเงินต้นเริ่มต้นและอัตราปันผลแต่ละกองทุน</p>
             </div>
-            <span id="totalInitialBadge" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 tabular-nums">
+            <span id="totalInitialBadge" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300 tabular-nums">
               รวม ฿6,000,000
             </span>
           </div>
@@ -792,9 +849,9 @@
       </aside>
 
       <!-- คอลัมน์ขวา: Dashboard -->
-      <div class="lg:col-span-7 space-y-6">
+      <div class="lg:col-span-7 space-y-5 sm:space-y-6">
         <!-- กราฟ Interactive 3 แท็บ -->
-        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <section id="secCharts" class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm scroll-mt-20">
           <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
             <div>
               <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -857,7 +914,7 @@
         </section>
 
         <!-- ตารางรายละเอียด (Schedule Table) -->
-        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+        <section id="secTable" class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 scroll-mt-20">
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
             <div>
               <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -943,29 +1000,47 @@
     </footer>
   </main>
 
+  <!-- แถบนำทางด่วนด้านล่างสำหรับหน้าจอมือถือ (Samsung Galaxy S23 Ultra) -->
+  <nav aria-label="เมนูลัดบนมือถือ" class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-2xl">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto text-center">
+      <button type="button" data-jump="secSummary" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 active:bg-slate-100 dark:active:bg-slate-800 cursor-pointer">
+        <span>สรุปยอด</span>
+      </button>
+      <button type="button" data-jump="secInputs" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300 active:bg-slate-100 dark:active:bg-slate-800 cursor-pointer">
+        <span>ปรับพอร์ต</span>
+      </button>
+      <button type="button" data-jump="secCharts" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300 active:bg-slate-100 dark:active:bg-slate-800 cursor-pointer">
+        <span>กราฟ</span>
+      </button>
+      <button type="button" data-jump="secTable" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-[11px] font-semibold text-slate-600 dark:text-slate-300 active:bg-slate-100 dark:active:bg-slate-800 cursor-pointer">
+        <span>ตาราง</span>
+      </button>
+    </div>
+  </nav>
+
   <script>
     /**
-     * รหัส PIN เริ่มต้น (ตัวเลข 4-6 หลัก) แก้ไขตรงนี้ก่อนอัปโหลดขึ้น GitHub ได้ทันที
+     * ค่าคงที่และตัวแปรสถานะเริ่มต้นของพอร์ต
      */
     const DEFAULT_PIN = '2544';
-    const STORAGE_PIN_KEY = 'knight_portfolio_pin_v1';
-    const STORAGE_STATE_KEY = 'knight_portfolio_state_v1';
+    const STORAGE_PIN_KEY = 'night_portfolio_pin_v1';
+    const STORAGE_STATE_KEY = 'night_portfolio_state_v2';
 
     const DEFAULT_STATE = {
       qqqiInit: 3000000,
-      qqqiYield: 15.0,
+      qqqiYield: 15,
       spyiInit: 2000000,
-      spyiYield: 12.0,
+      spyiYield: 12,
       schdInit: 1000000,
       schdYield: 3.5,
       taxRate: 15,
-      priceGrowth: 0.0,
+      priceGrowth: 0,
       simMonths: 120,
       personalCash: 25000,
       stepUpCash: 0,
       dcaStart: 5000,
       stepUpDca: 1000,
-      dcaReturnRate: 10.0,
+      dcaReturnRate: 10,
       reinvestAlloc: {
         qqqi: 50,
         spyi: 33,
@@ -986,14 +1061,128 @@
     let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     let mainChartInstance = null;
 
+    let _toastTimer = null;
     function showToast(msg) {
       const box = document.getElementById('toastBox');
-      const text = document.getElementById('toastMessage');
-      if (!box || !text) return;
-      text.textContent = msg;
+      const textEl = document.getElementById('toastMessage');
+      if (!box || !textEl) return;
+      textEl.textContent = msg;
       box.classList.remove('hidden');
-      clearTimeout(box._timer);
-      box._timer = setTimeout(() => box.classList.add('hidden'), 3200);
+      clearTimeout(_toastTimer);
+      _toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3000);
+    }
+
+    /**
+     * บันทึกอัตโนมัติ (Auto-Save) และซิงค์ข้อมูลข้ามอุปกรณ์
+     */
+    function encodeStateToBase64(obj) {
+      try {
+        const compact = {
+          q: obj.qqqiInit, qy: obj.qqqiYield,
+          s: obj.spyiInit, sy: obj.spyiYield,
+          c: obj.schdInit, cy: obj.schdYield,
+          tx: obj.taxRate, pg: obj.priceGrowth, m: obj.simMonths,
+          pc: obj.personalCash, sc: obj.stepUpCash,
+          ds: obj.dcaStart, sd: obj.stepUpDca, dr: obj.dcaReturnRate,
+          ra: obj.reinvestAlloc, al: obj.alloc
+        };
+        return btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function decodeStateFromBase64(str) {
+      try {
+        const raw = decodeURIComponent(escape(atob(str.trim())));
+        const c = JSON.parse(raw);
+        if (!c || typeof c !== 'object') return null;
+        return {
+          qqqiInit: Number(c.q) || 0,
+          qqqiYield: Number(c.qy) || 0,
+          spyiInit: Number(c.s) || 0,
+          spyiYield: Number(c.sy) || 0,
+          schdInit: Number(c.c) || 0,
+          schdYield: Number(c.cy) || 0,
+          taxRate: Number(c.tx) ?? 15,
+          priceGrowth: Number(c.pg) || 0,
+          simMonths: Number(c.m) || 120,
+          personalCash: Number(c.pc) || 0,
+          stepUpCash: Number(c.sc) || 0,
+          dcaStart: Number(c.ds) || 0,
+          stepUpDca: Number(c.sd) || 0,
+          dcaReturnRate: Number(c.dr) || 0,
+          reinvestAlloc: { ...DEFAULT_STATE.reinvestAlloc, ...(c.ra || {}) },
+          alloc: { ...DEFAULT_STATE.alloc, ...(c.al || {}) },
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadSavedState() {
+      // 1. ตรวจสอบว่ามีข้อมูลพ่วงมากับลิงก์ซิงค์ (?data=...) หรือไม่
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const urlData = params.get('data');
+        if (urlData) {
+          const imported = decodeStateFromBase64(urlData);
+          if (imported) {
+            state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...imported };
+            localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+            // ลบ query string ออกจากแถบ URL เพื่อความสะอาดตา
+            window.history.replaceState({}, document.title, window.location.pathname);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      // 2. โหลดจาก localStorage ของเครื่องนี้
+      try {
+        const raw = localStorage.getItem(STORAGE_STATE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = {
+            ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+            ...parsed,
+            reinvestAlloc: { ...DEFAULT_STATE.reinvestAlloc, ...(parsed.reinvestAlloc || {}) },
+            alloc: { ...DEFAULT_STATE.alloc, ...(parsed.alloc || {}) },
+          };
+        }
+      } catch (e) {}
+    }
+
+    let _autoSaveTimer = null;
+    function autoSaveState() {
+      clearTimeout(_autoSaveTimer);
+      _autoSaveTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify(state));
+          const badge = document.getElementById('autoSaveBadge');
+          if (badge) {
+            badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> บันทึกแล้ว`;
+          }
+        } catch (e) {}
+      }, 250);
+    }
+
+    function copyTextFallback(text) {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('คัดลอกเรียบร้อย นำไปเปิดในอีกเครื่องได้เลย');
+      } catch (e) {
+        showToast('กรุณากดค้างที่ช่องข้อความเพื่อคัดลอก');
+      }
+      document.body.removeChild(temp);
     }
 
     function formatNumber(val) {
@@ -1823,6 +2012,7 @@
       renderChart(rows);
       renderTable(rows);
       window._latestRows = rows;
+      autoSaveState();
     }
 
     function bindControlEvents() {
@@ -2043,10 +2233,80 @@
         });
       }
 
-      const saveLocalBtn = document.getElementById('saveLocalBtn');
-      if (saveLocalBtn) {
-        saveLocalBtn.addEventListener('click', saveCurrentState);
+      // หน้าต่างซิงค์ข้ามอุปกรณ์ (คอม <-> Samsung Galaxy S23 Ultra)
+      const syncModal = document.getElementById('syncDeviceModal');
+      const openSyncModalBtn = document.getElementById('openSyncModalBtn');
+      const closeSyncModalBtn = document.getElementById('closeSyncModalBtn');
+      const syncShareUrlInput = document.getElementById('syncShareUrlInput');
+      const syncCodeBox = document.getElementById('syncCodeBox');
+      const copySyncUrlBtn = document.getElementById('copySyncUrlBtn');
+      const copySyncCodeBtn = document.getElementById('copySyncCodeBtn');
+      const importSyncCodeBtn = document.getElementById('importSyncCodeBtn');
+
+      if (openSyncModalBtn && syncModal) {
+        openSyncModalBtn.addEventListener('click', () => {
+          const encoded = encodeStateToBase64(state);
+          const baseUrl = window.location.origin + window.location.pathname;
+          if (syncShareUrlInput) syncShareUrlInput.value = `${baseUrl}?data=${encoded}`;
+          if (syncCodeBox) syncCodeBox.value = encoded;
+          syncModal.classList.remove('hidden');
+          syncModal.classList.add('flex');
+        });
       }
+
+      if (closeSyncModalBtn && syncModal) {
+        closeSyncModalBtn.addEventListener('click', () => {
+          syncModal.classList.add('hidden');
+          syncModal.classList.remove('flex');
+        });
+      }
+
+      if (copySyncUrlBtn && syncShareUrlInput) {
+        copySyncUrlBtn.addEventListener('click', () => copyTextFallback(syncShareUrlInput.value));
+      }
+
+      if (copySyncCodeBtn && syncCodeBox) {
+        copySyncCodeBtn.addEventListener('click', () => copyTextFallback(syncCodeBox.value));
+      }
+
+      if (importSyncCodeBtn && syncCodeBox) {
+        importSyncCodeBtn.addEventListener('click', () => {
+          const val = syncCodeBox.value.trim();
+          if (!val) {
+            showToast('กรุณาวางรหัสข้อมูลก่อนกดนำเข้า');
+            return;
+          }
+          // รองรับทั้งวางเป็นรหัสล้วนหรือวางทั้งลิงก์ URL
+          let payload = val;
+          if (val.includes('?data=')) {
+            payload = val.split('?data=')[1].split('&')[0];
+          }
+          const imported = decodeStateFromBase64(payload);
+          if (!imported) {
+            showToast('รหัสข้อมูลไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง');
+            return;
+          }
+          state = { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...imported };
+          syncInputsFromState();
+          updateDashboard();
+          if (syncModal) {
+            syncModal.classList.add('hidden');
+            syncModal.classList.remove('flex');
+          }
+          showToast('นำเข้าข้อมูลพอร์ตจากอีกเครื่องสำเร็จแล้ว');
+        });
+      }
+
+      // แถบเมนูลัดด้านล่างสำหรับมือถือ
+      document.querySelectorAll('.mobile-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-jump');
+          const el = targetId ? document.getElementById(targetId) : null;
+          if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
 
       const resetBtn = document.getElementById('resetBtn');
       if (resetBtn) {
