@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>จำลองพอร์ตปันผล QQQI + SPYI + SCHD & Step-Up DCA (฿)</title>
+
+  <!-- โหลด Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- โหลด Chart.js สำหรับกราฟอินเทอร์แอกทีฟ -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- ฟอนต์ภาษาไทย Sarabun และ Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Sarabun', 'sans-serif'],
+            heading: ['Prompt', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-heading {
+      font-family: 'Prompt', sans-serif;
+    }
+
+    /* ปรับแต่ง Range Slider ให้สวยงามและใช้งานง่ายบนมือถือ */
+    input[type="range"].custom-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .dark input[type="range"].custom-slider {
+      background: #334155;
+    }
+
+    input[type="range"].custom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #059669;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"].custom-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #047857;
+    }
+
+    input[type="range"].custom-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #059669;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    /* ซ่อนลูกศรขึ้นลงของ input number ให้ดูสะอาดตา */
+    input[type="number"].clean-num::-webkit-inner-spin-button,
+    input[type="number"].clean-num::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"].clean-num {
+      -moz-appearance: textfield;
+    }
+
+    /* สกอลบาร์ตาราง */
+    .table-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .dark .table-scroll::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="dark bg-slate-950 text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- กล่องแจ้งเตือนแบบนุ่มนวล (แทน alert) -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-[60] hidden max-w-sm rounded-2xl bg-slate-900 text-white dark:bg-emerald-600 px-4 py-3 text-sm font-medium shadow-xl border border-white/10 transition-all">
+    <span id="toastMessage"></span>
+  </div>
+
+  <!-- หน้าจอล็อกอินด้วยรหัส PIN 4-6 หลัก (Privacy Lock Screen) -->
+  <div id="pinLockOverlay" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/95 backdrop-blur-md p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 text-center">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shadow-md">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+
+      <div>
+        <h2 id="pinTitle" class="text-lg sm:text-xl font-heading font-bold text-slate-900 dark:text-white">
+          กรอกรหัส PIN ส่วนตัว (4–6 หลัก)
+        </h2>
+        <p id="pinSubtitle" class="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+          เข้าถึงข้อมูลพอร์ตปันผลและกระแสเงินสดของคุณไนท์
+        </p>
+      </div>
+
+      <!-- จุดแสดงสถานะตัวเลข PIN -->
+      <div class="space-y-2">
+        <input
+          id="pinInputBox"
+          type="password"
+          inputmode="numeric"
+          maxlength="6"
+          placeholder="••••••"
+          class="w-full text-center tracking-[0.5em] text-2xl font-heading font-bold bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 rounded-2xl py-3 px-4 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+        />
+        <p id="pinErrorMsg" class="text-xs font-medium text-rose-500 min-h-[18px]"></p>
+      </div>
+
+      <!-- แป้นตัวเลขกดง่ายบนมือถือและคอม -->
+      <div class="grid grid-cols-3 gap-2.5 max-w-[260px] mx-auto select-none">
+        <button type="button" data-digit="1" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">1</button>
+        <button type="button" data-digit="2" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">2</button>
+        <button type="button" data-digit="3" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">3</button>
+        <button type="button" data-digit="4" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">4</button>
+        <button type="button" data-digit="5" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">5</button>
+        <button type="button" data-digit="6" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">6</button>
+        <button type="button" data-digit="7" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">7</button>
+        <button type="button" data-digit="8" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">8</button>
+        <button type="button" data-digit="9" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">9</button>
+        <button type="button" id="pinClearBtn" class="h-12 rounded-2xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 dark:hover:bg-rose-900/50 text-xs font-semibold text-rose-600 dark:text-rose-400 transition cursor-pointer">ล้าง</button>
+        <button type="button" data-digit="0" class="pin-digit-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-lg font-heading font-bold text-slate-800 dark:text-white transition cursor-pointer">0</button>
+        <button type="button" id="pinBackspaceBtn" class="h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300 transition cursor-pointer">ลบ</button>
+      </div>
+
+      <button
+        id="pinSubmitBtn"
+        type="button"
+        class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-heading font-semibold text-sm shadow-md transition cursor-pointer"
+      >
+        ปลดล็อกเข้าดูข้อมูล
+      </button>
+
+      <p class="text-[11px] text-slate-400 dark:text-slate-500">
+        รหัสเริ่มต้นคือ <strong class="text-slate-600 dark:text-slate-300">2569</strong> (เปลี่ยนรหัส 4–6 หลักของคุณเองได้หลังเข้าสู่ระบบ)
+      </p>
+    </div>
+  </div>
+
+  <!-- หน้าต่างตั้งค่าเปลี่ยนรหัส PIN 4-6 หลัก -->
+  <div id="changePinModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 p-6 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-heading font-bold text-slate-900 dark:text-white">เปลี่ยนรหัส PIN ส่วนตัว (4–6 หลัก)</h3>
+        <button id="closeChangePinBtn" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 text-sm font-bold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        รหัสใหม่จะถูกบันทึกไว้ในเบราว์เซอร์ของอุปกรณ์นี้ (หากต้องการเปลี่ยนรหัสถาวรในโค้ด GitHub ให้แก้ค่า <code class="text-emerald-500">DEFAULT_PIN</code> ในไฟล์ index.html)
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label for="newPinInput" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">รหัส PIN ใหม่ (ตัวเลข 4–6 หลัก)</label>
+          <input
+            id="newPinInput"
+            type="password"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="กรอกตัวเลข 4-6 หลัก"
+            class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+        <div>
+          <label for="confirmPinInput" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">ยืนยันรหัส PIN ใหม่อีกครั้ง</label>
+          <input
+            id="confirmPinInput"
+            type="password"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="กรอกรหัสเดิมซ้ำอีกครั้ง"
+            class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3.5 py-2.5 text-sm font-bold tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          />
+        </div>
+        <p id="changePinError" class="text-xs text-rose-500 min-h-[16px]"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="cancelChangePinBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 cursor-pointer">ยกเลิก</button>
+        <button id="saveNewPinBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">บันทึกรหัส PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- แถบส่วนหัว (Header) -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center font-heading font-bold text-lg shadow-sm shrink-0">
+          ฿
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white truncate">
+            จำลองเงินสดปันผลเพียวๆ QQQI + SPYI + SCHD & Step-Up DCA
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+            โหมด Pure Dividend Cash Flow (ตัดราคาหุ้นขึ้นลงออก 0%) ดูยอดปันผลที่ได้ ยอดถอนใช้ และเงินสดทบต้นเพียวๆ
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+        >
+          รีเซ็ตค่าเริ่มต้นตามแผนคุณไนท์
+        </button>
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition cursor-pointer"
+          aria-label="สลับโหมดสี"
+        >
+          <span id="themeIconText">โหมดมืด</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- พื้นที่เนื้อหาหลัก -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- แถบสรุปภาพรวมแผนปัจจุบัน -->
+    <section class="rounded-2xl bg-gradient-to-r from-slate-800 via-slate-900 to-emerald-950 text-white p-4 sm:p-5 shadow-md border border-slate-700/60">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <span class="inline-block text-[11px] font-heading font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-0.5 rounded-full mb-1.5">
+            สรุปโครงสร้างแผนการลงทุนปัจจุบัน
+          </span>
+          <p id="planHeadline" class="text-sm sm:text-base font-medium leading-relaxed text-slate-100">
+            กำลังคำนวณแผนการลงทุน...
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs shrink-0">
+          <span id="badgeAvgYield" class="bg-white/10 border border-white/10 px-3 py-1.5 rounded-xl font-medium">
+            ปันผลสุทธิเฉลี่ย: -
+          </span>
+          <span id="badgeAllocSum" class="bg-white/10 border border-white/10 px-3 py-1.5 rounded-xl font-medium">
+            สัดส่วน DCA 5 ตัว: 100%
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- การ์ด KPI สรุปผลลัพธ์สำคัญ 5 ใบ (เน้นกระแสเงินสดปันผลเพียวๆ) -->
+    <section aria-label="ผลลัพธ์สำคัญกระแสเงินสดปันผลเพียวๆ" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <!-- KPI 1: ปันผลสุทธิเดือนที่ 1 -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">1. ปันผลสุทธิเดือนที่ 1 (หลังภาษี 15%)</p>
+        <p id="kpiFirstMonthDiv" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">฿0</p>
+        <p id="kpiFirstMonthReinvestSub" class="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">เหลือทบต้นเดือนแรก -</p>
+      </div>
+
+      <!-- KPI 2: ปันผลสุทธิต่อเดือน (ณ เดือนสุดท้าย) -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border-2 border-indigo-500/40 dark:border-indigo-500/30 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">2. ปันผลสุทธิ/เดือน (เดือนสุดท้าย)</p>
+        <p id="kpiLastMonthDiv" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">฿0</p>
+        <p id="kpiLastMonthDivDiffSub" class="mt-1 text-xs text-slate-600 dark:text-slate-400 tabular-nums">เพิ่มขึ้นจากเดือนแรก -</p>
+      </div>
+
+      <!-- KPI 3: ยอดเงินสดปันผลที่เหลือเอาไปทบต้น (ณ เดือนสุดท้าย) -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border-2 border-emerald-500/40 dark:border-emerald-500/30 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">3. เงินสดเหลือทบต้น/เดือน (เดือนสุดท้าย)</p>
+        <p id="kpiLastMonthReinvest" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">฿0</p>
+        <p id="kpiLastMonthWithdrawSub" class="mt-1 text-xs text-amber-600 dark:text-amber-400 font-medium tabular-nums">หักถอนใช้+DCA -/ด.</p>
+      </div>
+
+      <!-- KPI 4: เงินต้นสะสมพอร์ตปันผล QQQI+SPYI+SCHD -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">4. เงินต้นสะสมพอร์ตปันผล (3 กองทุน)</p>
+        <p id="kpiDivPortfolio" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-slate-900 dark:text-white tabular-nums">฿0</p>
+        <p id="kpiDivPortfolioSub" class="mt-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium tabular-nums">โตจากเงินปันผลทบต้น -</p>
+      </div>
+
+      <!-- KPI 5: มูลค่าพอร์ต Step-Up DCA 5 ตัว & มูลค่ารวมทั้ง 2 พอร์ต -->
+      <div class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm sm:col-span-2 xl:col-span-1">
+        <p class="text-xs font-medium text-slate-500 dark:text-slate-400">5. พอร์ต DCA 5 ตัว & รวมทั้ง 2 พอร์ต</p>
+        <p id="kpiTotalPortfolio" class="mt-1.5 text-xl sm:text-2xl font-heading font-bold text-violet-600 dark:text-violet-400 tabular-nums">฿0</p>
+        <p id="kpiDcaPortfolioSub" class="mt-1 text-xs text-slate-600 dark:text-slate-400 tabular-nums">เฉพาะพอร์ต DCA 5 ตัว -</p>
+      </div>
+    </section>
+
+    <!-- โครงสร้างหลัก 2 คอลัมน์: ซ้าย Control Panel / ขวา Dashboard -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- คอลัมน์ซ้าย: แถบควบคุมพารามิเตอร์ (5 คอลัมน์บน LG) -->
+      <aside class="lg:col-span-5 space-y-6">
+        <!-- ส่วนที่ 1: พอร์ตปันผลหลัก (QQQI + SPYI + SCHD) -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 1: พอร์ตปันผลหลัก (3 กองทุน)</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">กำหนดเงินต้นและอัตราปันผลแยกแต่ละกองทุน (ซิงค์กับช่องตัวเลข)</p>
+            </div>
+            <span id="totalInitialBadge" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 tabular-nums">
+              รวม ฿6,000,000
+            </span>
+          </div>
+
+          <!-- QQQI -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-indigo-600 dark:text-indigo-400">QQQI <span class="text-xs font-normal text-slate-500 dark:text-slate-400">(Nasdaq-100 Covered Call)</span></span>
+              <span id="qqqiWeightPct" class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">50.0% ของพอร์ตปันผล</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+                <label for="qqqiInitNum" class="font-medium text-slate-700 dark:text-slate-300">เงินลงทุนเริ่มต้น (บาท)</label>
+                <input
+                  id="qqqiInitNum"
+                  type="text"
+                  inputmode="numeric"
+                  value="3,000,000"
+                  class="w-32 text-right font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                />
+              </div>
+              <input id="qqqiInit" type="range" min="0" max="15000000" step="100000" value="3000000" class="custom-slider" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+                <label for="qqqiYieldNum" class="font-medium text-slate-700 dark:text-slate-300">อัตราปันผลก่อนภาษี/ปี (%)</label>
+                <div class="flex items-center gap-1">
+                  <input
+                    id="qqqiYieldNum"
+                    type="number"
+                    min="0"
+                    max="30"
+                    step="0.5"
+                    value="15.0"
+                    class="clean-num w-20 text-right font-bold text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                  />
+                  <span class="text-xs text-slate-500">%</span>
+                </div>
+              </div>
+              <input id="qqqiYield" type="range" min="0" max="25" step="0.5" value="15" class="custom-slider" />
+            </div>
+          </div>
+
+          <!-- SPYI -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-teal-600 dark:text-teal-400">SPYI <span class="text-xs font-normal text-slate-500 dark:text-slate-400">(S&P 500 Covered Call)</span></span>
+              <span id="spyiWeightPct" class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">33.3% ของพอร์ตปันผล</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+                <label for="spyiInitNum" class="font-medium text-slate-700 dark:text-slate-300">เงินลงทุนเริ่มต้น (บาท)</label>
+                <input
+                  id="spyiInitNum"
+                  type="text"
+                  inputmode="numeric"
+                  value="2,000,000"
+                  class="w-32 text-right font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                />
+              </div>
+              <input id="spyiInit" type="range" min="0" max="15000000" step="100000" value="2000000" class="custom-slider" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+                <label for="spyiYieldNum" class="font-medium text-slate-700 dark:text-slate-300">อัตราปันผลก่อนภาษี/ปี (%)</label>
+                <div class="flex items-center gap-1">
+                  <input
+                    id="spyiYieldNum"
+                    type="number"
+                    min="0"
+                    max="30"
+                    step="0.5"
+                    value="12.0"
+                    class="clean-num w-20 text-right font-bold text-teal-600 dark:text-teal-400 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                  />
+                  <span class="text-xs text-slate-500">%</span>
+                </div>
+              </div>
+              <input id="spyiYield" type="range" min="0" max="25" step="0.5" value="12" class="custom-slider" />
+            </div>
+          </div>
+
+          <!-- SCHD -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold text-amber-600 dark:text-amber-400">SCHD <span class="text-xs font-normal text-slate-500 dark:text-slate-400">(Dividend Growth เสถียร)</span></span>
+              <span id="schdWeightPct" class="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">16.7% ของพอร์ตปันผล</span>
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+                <label for="schdInitNum" class="font-medium text-slate-700 dark:text-slate-300">เงินลงทุนเริ่มต้น (บาท)</label>
+                <input
+                  id="schdInitNum"
+                  type="text"
+                  inputmode="numeric"
+                  value="1,000,000"
+                  class="w-32 text-right font-bold text-slate-900 dark:text-white bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                />
+              </div>
+              <input id="schdInit" type="range" min="0" max="15000000" step="100000" value="1000000" class="custom-slider" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+                <label for="schdYieldNum" class="font-medium text-slate-700 dark:text-slate-300">อัตราปันผลก่อนภาษี/ปี (%)</label>
+                <div class="flex items-center gap-1">
+                  <input
+                    id="schdYieldNum"
+                    type="number"
+                    min="0"
+                    max="20"
+                    step="0.5"
+                    value="3.5"
+                    class="clean-num w-20 text-right font-bold text-amber-600 dark:text-amber-400 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                  />
+                  <span class="text-xs text-slate-500">%</span>
+                </div>
+              </div>
+              <input id="schdYield" type="range" min="0" max="15" step="0.5" value="3.5" class="custom-slider" />
+            </div>
+          </div>
+
+          <!-- ภาษีสหรัฐฯ & ราคาหุ้นเติบโต -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div>
+              <div class="flex justify-between items-center gap-1 text-xs mb-1.5">
+                <label for="taxRateNum" class="font-medium text-slate-700 dark:text-slate-300">ภาษีหัก ณ ที่จ่ายสหรัฐฯ</label>
+                <div class="flex items-center gap-1">
+                  <input
+                    id="taxRateNum"
+                    type="number"
+                    min="0"
+                    max="35"
+                    step="1"
+                    value="15"
+                    class="clean-num w-14 text-right font-bold text-rose-600 dark:text-rose-400 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-1.5 py-1 text-xs tabular-nums"
+                  />
+                  <span class="text-xs text-slate-500">%</span>
+                </div>
+              </div>
+              <input id="taxRate" type="range" min="0" max="30" step="1" value="15" class="custom-slider" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-1 text-xs mb-1.5">
+                <label for="priceGrowthNum" class="font-medium text-slate-700 dark:text-slate-300">ราคาพอร์ตปันผลโต/ปี</label>
+                <div class="flex items-center gap-1">
+                  <input
+                    id="priceGrowthNum"
+                    type="number"
+                    min="-5"
+                    max="15"
+                    step="0.5"
+                    value="0.0"
+                    class="clean-num w-14 text-right font-bold text-emerald-600 dark:text-emerald-400 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-1.5 py-1 text-xs tabular-nums"
+                  />
+                  <span class="text-xs text-slate-500">%</span>
+                </div>
+              </div>
+              <input id="priceGrowth" type="range" min="-5" max="15" step="0.5" value="0" class="custom-slider" />
+              <div class="mt-1.5 flex justify-end">
+                <button
+                  id="resetPureDivBtn"
+                  type="button"
+                  class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/70 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition cursor-pointer"
+                >
+                  รีเซ็ตเป็น 0% (ปันผลเพียวๆ)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- ระยะเวลาถือครอง (เดือน) -->
+          <div class="pt-1">
+            <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+              <label for="simMonthsNum" class="font-medium text-slate-700 dark:text-slate-300">ระยะเวลาถือครอง (เดือน)</label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  id="simMonthsNum"
+                  type="number"
+                  min="6"
+                  max="240"
+                  step="1"
+                  value="120"
+                  class="clean-num w-16 text-right font-bold text-emerald-600 dark:text-emerald-400 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs tabular-nums"
+                />
+                <span id="simMonthsYearsHint" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">เดือน (10 ปี)</span>
+              </div>
+            </div>
+            <input id="simMonths" type="range" min="6" max="240" step="6" value="120" class="custom-slider" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
+              <span>6 เดือน</span>
+              <span>120 เดือน (10 ปี)</span>
+              <span>240 เดือน (20 ปี)</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ส่วนที่ 2: การหักใช้จ่ายและแผน Step-Up DCA -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 2: การหักใช้จ่าย & Step-Up DCA</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">ยอดถอนรวม = เงินสดใช้จ่ายส่วนตัว + ยอดส่งเข้าพอร์ต DCA 5 ตัว</p>
+            </div>
+            <span id="totalWithdrawYear1Badge" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300 tabular-nums">
+              ปี 1 ถอน ฿30,000/ด.
+            </span>
+          </div>
+
+          <!-- เงินสดใช้จ่ายส่วนตัวเริ่มต้น & เพิ่มทุก 1 ปี -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex justify-between items-center gap-1 text-xs mb-1.5">
+                <label for="personalCashNum" class="font-medium text-slate-700 dark:text-slate-300">ใช้จ่ายส่วนตัว/เดือน</label>
+                <input
+                  id="personalCashNum"
+                  type="text"
+                  inputmode="numeric"
+                  value="25,000"
+                  class="w-24 text-right font-bold text-slate-900 dark:text-white bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                />
+              </div>
+              <input id="personalCash" type="range" min="0" max="150000" step="1000" value="25000" class="custom-slider" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-1 text-xs mb-1.5">
+                <label for="stepUpCashNum" class="font-medium text-slate-700 dark:text-slate-300">เพิ่มเงินใช้ทุก 1 ปี</label>
+                <input
+                  id="stepUpCashNum"
+                  type="text"
+                  inputmode="numeric"
+                  value="0"
+                  class="w-24 text-right font-bold text-amber-600 dark:text-amber-400 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                />
+              </div>
+              <input id="stepUpCash" type="range" min="0" max="10000" step="500" value="0" class="custom-slider" />
+            </div>
+          </div>
+
+          <!-- ยอด DCA เริ่มต้นปีที่ 1 & เพิ่มยอด DCA ทุก 1 ปี -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <div class="flex justify-between items-center gap-1 text-xs mb-1.5">
+                <label for="dcaStartNum" class="font-medium text-slate-700 dark:text-slate-300">ยอด DCA ปีที่ 1/เดือน</label>
+                <input
+                  id="dcaStartNum"
+                  type="text"
+                  inputmode="numeric"
+                  value="5,000"
+                  class="w-24 text-right font-bold text-violet-600 dark:text-violet-400 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                />
+              </div>
+              <input id="dcaStart" type="range" min="0" max="50000" step="500" value="5000" class="custom-slider" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center gap-1 text-xs mb-1.5">
+                <label for="stepUpDcaNum" class="font-medium text-slate-700 dark:text-slate-300">เพิ่มยอด DCA ทุก 1 ปี</label>
+                <input
+                  id="stepUpDcaNum"
+                  type="text"
+                  inputmode="numeric"
+                  value="1,000"
+                  class="w-24 text-right font-bold text-emerald-600 dark:text-emerald-400 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums"
+                />
+              </div>
+              <input id="stepUpDca" type="range" min="0" max="10000" step="500" value="1000" class="custom-slider" />
+            </div>
+          </div>
+
+          <!-- ผลตอบแทนเฉลี่ยพอร์ต DCA 5 ตัว/ปี -->
+          <div>
+            <div class="flex justify-between items-center gap-2 text-xs mb-1.5">
+              <label for="dcaReturnRateNum" class="font-medium text-slate-700 dark:text-slate-300">ผลตอบแทนเฉลี่ยพอร์ต DCA 5 ตัว/ปี (%)</label>
+              <div class="flex items-center gap-1">
+                <input
+                  id="dcaReturnRateNum"
+                  type="number"
+                  min="0"
+                  max="30"
+                  step="0.5"
+                  value="10.0"
+                  class="clean-num w-20 text-right font-bold text-violet-600 dark:text-violet-400 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs tabular-nums"
+                />
+                <span class="text-xs text-slate-500">%</span>
+              </div>
+            </div>
+            <input id="dcaReturnRate" type="range" min="0" max="25" step="0.5" value="10" class="custom-slider" />
+          </div>
+
+          <!-- สรุปยอดถอนและ DCA ปีที่ 1 vs ปีสุดท้าย -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 p-3.5 border border-slate-200/70 dark:border-slate-700/70 space-y-1.5 text-xs">
+            <div class="flex justify-between items-center">
+              <span class="text-slate-600 dark:text-slate-300">ปีที่ 1: ถอนรวม = ใช้ส่วนตัว + DCA</span>
+              <span id="summaryStepYear1" class="font-bold text-slate-900 dark:text-white tabular-nums">฿30,000 = ฿25,000 + ฿5,000</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-600 dark:text-slate-300">ปีสุดท้าย: ถอนรวม = ใช้ส่วนตัว + DCA</span>
+              <span id="summaryStepLastYear" class="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">฿39,000 = ฿25,000 + ฿14,000</span>
+            </div>
+          </div>
+
+          <!-- สัดส่วนแบ่งเงินปันผลที่เหลือกลับไปใส่หุ้นปันผลแต่ละตัว (Partial DRIP Reinvest) -->
+          <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 border border-emerald-200/80 dark:border-emerald-800/60 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                  แบ่งเงินปันผลที่เหลือกลับไปใส่หุ้นปันผลแต่ละตัว
+                </h3>
+                <p class="text-[11px] text-slate-600 dark:text-slate-400">
+                  กำหนดสัดส่วนนำเงินสดที่เหลือจากการถอน กลับเข้าซื้อทบต้นใน QQQI / SPYI / SCHD
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span id="reinvestTotalPill" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-200 tabular-nums">
+                  รวม 100%
+                </span>
+                <button
+                  id="matchInitReinvestBtn"
+                  type="button"
+                  class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 text-white transition cursor-pointer"
+                  title="ตั้งสัดส่วนทบต้นให้ตรงกับสัดส่วนเงินต้นเริ่มต้น"
+                >
+                  ตามเงินต้น
+                </button>
+                <button
+                  id="normalizeReinvestBtn"
+                  type="button"
+                  class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+                  title="ปรับสัดส่วนทบต้นทั้ง 3 ตัวให้รวมกันเท่ากับ 100%"
+                >
+                  รวม 100%
+                </button>
+              </div>
+            </div>
+
+            <!-- QQQI Reinvest -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-indigo-600 dark:text-indigo-400">ทบเข้า QQQI</span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="reinvestAmt_qqqi" class="text-[11px] font-semibold text-slate-700 dark:text-slate-300">ด.1: ฿10,677 → ด.ท้าย: ฿17,835</span>
+                  <span id="reinvestPct_qqqi" class="font-bold text-indigo-600 dark:text-indigo-400 w-10 text-right">50%</span>
+                </div>
+              </div>
+              <input data-reinvest="qqqi" type="range" min="0" max="100" step="5" value="50" class="custom-slider reinvest-slider" />
+            </div>
+
+            <!-- SPYI Reinvest -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-teal-600 dark:text-teal-400">ทบเข้า SPYI</span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="reinvestAmt_spyi" class="text-[11px] font-semibold text-slate-700 dark:text-slate-300">ด.1: ฿7,118 → ด.ท้าย: ฿11,890</span>
+                  <span id="reinvestPct_spyi" class="font-bold text-teal-600 dark:text-teal-400 w-10 text-right">33%</span>
+                </div>
+              </div>
+              <input data-reinvest="spyi" type="range" min="0" max="100" step="5" value="33" class="custom-slider reinvest-slider" />
+            </div>
+
+            <!-- SCHD Reinvest -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-amber-600 dark:text-amber-400">ทบเข้า SCHD</span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="reinvestAmt_schd" class="text-[11px] font-semibold text-slate-700 dark:text-slate-300">ด.1: ฿3,559 → ด.ท้าย: ฿5,945</span>
+                  <span id="reinvestPct_schd" class="font-bold text-amber-600 dark:text-amber-400 w-10 text-right">17%</span>
+                </div>
+              </div>
+              <input data-reinvest="schd" type="range" min="0" max="100" step="5" value="17" class="custom-slider reinvest-slider" />
+            </div>
+          </div>
+        </section>
+
+        <!-- ส่วนที่ 3: สัดส่วนการจัดสรรเงินในพอร์ต Step-Up DCA 5 ตัว -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">ส่วนที่ 3: สัดส่วน Step-Up DCA 5 ตัว</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">ปรับสัดส่วนลงทุนแต่ละสินทรัพย์ (ยอดเงินปี 1 → ปีสุดท้าย)</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="allocTotalPill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 tabular-nums">
+                รวม 100%
+              </span>
+              <button
+                id="normalizeAllocBtn"
+                type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer"
+                title="ปรับสัดส่วนทั้งหมดให้รวมกันเท่ากับ 100% อัตโนมัติ"
+              >
+                ปรับรวม 100%
+              </button>
+            </div>
+          </div>
+
+          <!-- รายการ 5 สินทรัพย์ -->
+          <div class="space-y-2.5">
+            <!-- QQQM -->
+            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold text-slate-800 dark:text-slate-200">QQQM <span class="font-normal text-slate-500">(Nasdaq-100 เติบโต)</span></span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="amt_qqqm" class="text-slate-500 dark:text-slate-400">฿1,500→฿4,200</span>
+                  <span id="val_qqqm" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">30%</span>
+                </div>
+              </div>
+              <input data-alloc="qqqm" type="range" min="0" max="100" step="5" value="30" class="custom-slider alloc-slider" />
+            </div>
+
+            <!-- LLY -->
+            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold text-slate-800 dark:text-slate-200">LLY <span class="font-normal text-slate-500">(Eli Lilly Healthcare)</span></span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="amt_lly" class="text-slate-500 dark:text-slate-400">฿1,000→฿2,800</span>
+                  <span id="val_lly" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">20%</span>
+                </div>
+              </div>
+              <input data-alloc="lly" type="range" min="0" max="100" step="5" value="20" class="custom-slider alloc-slider" />
+            </div>
+
+            <!-- MTS-GOLD -->
+            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold text-slate-800 dark:text-slate-200">MTS-GOLD <span class="font-normal text-slate-500">(ทองคำกันกระแทก)</span></span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="amt_gold" class="text-slate-500 dark:text-slate-400">฿1,000→฿2,800</span>
+                  <span id="val_gold" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">20%</span>
+                </div>
+              </div>
+              <input data-alloc="gold" type="range" min="0" max="100" step="5" value="20" class="custom-slider alloc-slider" />
+            </div>
+
+            <!-- TSMC -->
+            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold text-slate-800 dark:text-slate-200">TSMC <span class="font-normal text-slate-500">(ชิปเซมิคอนดักเตอร์)</span></span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="amt_tsmc" class="text-slate-500 dark:text-slate-400">฿750→฿2,100</span>
+                  <span id="val_tsmc" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">15%</span>
+                </div>
+              </div>
+              <input data-alloc="tsmc" type="range" min="0" max="100" step="5" value="15" class="custom-slider alloc-slider" />
+            </div>
+
+            <!-- GOOGL -->
+            <div class="rounded-xl bg-slate-50/90 dark:bg-slate-800/50 p-2.5 border border-slate-200/60 dark:border-slate-800">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-bold text-slate-800 dark:text-slate-200">GOOGL <span class="font-normal text-slate-500">(Alphabet Search/AI)</span></span>
+                <div class="flex items-center gap-2 tabular-nums">
+                  <span id="amt_googl" class="text-slate-500 dark:text-slate-400">฿750→฿2,100</span>
+                  <span id="val_googl" class="font-bold text-emerald-600 dark:text-emerald-400 w-10 text-right">15%</span>
+                </div>
+              </div>
+              <input data-alloc="googl" type="range" min="0" max="100" step="5" value="15" class="custom-slider alloc-slider" />
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- คอลัมน์ขวา: พื้นที่แสดงผลลัพธ์ Dashboard (7 คอลัมน์บน LG) -->
+      <div class="lg:col-span-7 space-y-6">
+        <!-- กราฟ Interactive 3 แท็บ -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+          <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 mb-4">
+            <div>
+              <h2 id="chartTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                กระแสเงินสดปันผลเพียวๆ รายเดือน (ปันผลที่ได้ vs เหลือทบต้น vs หักถอนใช้+DCA)
+              </h2>
+              <p id="chartSubtitle" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                แสดงยอดเงินปันผลสุทธิที่ได้รับแต่ละเดือน เทียบกับยอดถอนใช้และเงินสดเพียวๆ ที่เหลือทบต้นกลับเข้าพอร์ต
+              </p>
+            </div>
+
+            <!-- แท็บสลับมุมมองกราฟ 3 แบบ (ตั้งค่าเริ่มต้นที่กระแสเงินสดปันผลเพียวๆ) -->
+            <div class="inline-flex flex-wrap rounded-xl bg-slate-100 dark:bg-slate-800 p-1 border border-slate-200 dark:border-slate-700 self-start xl:self-auto shrink-0 gap-1">
+              <button
+                id="tabCashflow"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white shadow-sm transition cursor-pointer"
+              >
+                กระแสเงินสดปันผลเพียวๆ
+              </button>
+              <button
+                id="tabPortfolio"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+              >
+                เงินต้นพอร์ตปันผล & DCA
+              </button>
+              <button
+                id="tabAllocation"
+                type="button"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+              >
+                สัดส่วนสินทรัพย์ทั้งหมด
+              </button>
+            </div>
+          </div>
+
+          <div class="relative w-full h-72 sm:h-80">
+            <canvas id="mainChart"></canvas>
+          </div>
+        </section>
+
+        <!-- การ์ดเจาะลึกมูลค่าสะสมรายสินทรัพย์ทั้ง 8 ตัว ณ เดือนสุดท้าย -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+            <div>
+              <h2 class="text-base font-bold text-slate-900 dark:text-white">
+                มูลค่าสินทรัพย์แยกแต่ละตัว & ยอดปันผลทบเข้าต่อเดือน
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                แสดงมูลค่าสะสมทั้ง 8 สินทรัพย์ ณ เดือนสุดท้าย พร้อมยอดเงินปันผลที่แบ่งทบเข้า QQQI / SPYI / SCHD ต่อเดือน
+              </p>
+            </div>
+            <span id="totalAssetsCountBadge" class="text-xs font-semibold px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              รวม 8 สินทรัพย์หลัก
+            </span>
+          </div>
+
+          <div id="assetBreakdownGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <!-- เติมการ์ดรายสินทรัพย์ด้วย JS -->
+          </div>
+        </section>
+
+        <!-- ตารางรายละเอียด (Schedule Table) -->
+        <section class="rounded-2xl bg-white dark:bg-slate-900 p-5 border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                ตารางรายละเอียดรายเดือนและสรุปรายปี
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                ติดตามกระแสเงินสด ปันผลสุทธิ ยอดใช้จ่าย ยอดส่ง DCA และมูลค่าทั้ง 2 พอร์ต
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="saveLocalBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition cursor-pointer"
+          title="บันทึกตัวเลขที่คุณปรับไว้ล่าสุดลงในเครื่องนี้"
+        >
+          บันทึกค่าพอร์ต
+        </button>
+        <button
+          id="openChangePinBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+        >
+          ตั้งรหัส PIN
+        </button>
+        <button
+          id="lockNowBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 transition cursor-pointer"
+        >
+          ล็อกหน้าจอ
+        </button>
+        <button
+          id="resetBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer"
+        >
+          รีเซ็ตค่าเริ่มต้น
+        </button>
+        <button
+          id="themeToggleBtn"
+          type="button"
+          class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition cursor-pointer"
+          aria-label="สลับโหมดสี"
+        >
+          <span id="themeIconText">โหมดมืด</span>
+        </button>
+      </div>
+    </div>
+  </header>
+          </div>
+
+          <!-- ตารางข้อมูล -->
+          <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-800 max-h-[480px]">
+            <table class="min-w-full text-left border-collapse text-xs">
+              <thead class="sticky top-0 z-10 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-semibold border-b border-slate-200 dark:border-slate-700">
+                <tr>
+                  <th class="py-3 px-2.5 whitespace-nowrap">เดือน / ปี</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินต้นพอร์ตปันผลต้นเดือน</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">ปันผลสุทธิที่ได้เดือนนั้น</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">หักใช้ส่วนตัว</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">หักส่ง DCA</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">รวมยอดถอนออก</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินสดเหลือทบต้นรวม</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap text-indigo-600 dark:text-indigo-400">ทบเข้า QQQI</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap text-teal-600 dark:text-teal-400">ทบเข้า SPYI</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap text-amber-600 dark:text-amber-400">ทบเข้า SCHD</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">เงินต้นพอร์ตปันผลสิ้นเดือน</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">มูลค่าพอร์ต DCA 5 ตัว</th>
+                  <th class="py-3 px-2.5 text-right whitespace-nowrap">มูลค่ารวมทั้งหมด</th>
+                </tr>
+              </thead>
+              <tbody id="simulationTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/80 tabular-nums">
+                <!-- เติมแถวข้อมูลด้วย JS -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- หมายเหตุท้ายหน้า -->
+    <footer class="rounded-2xl bg-white dark:bg-slate-900 p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 leading-relaxed space-y-1">
+      <p class="font-semibold text-slate-700 dark:text-slate-300">หลักการคำนวณโหมดเงินสดปันผลเพียวๆ (Pure Dividend Cash Flow):</p>
+      <p>
+        • ระบบตั้งค่าเริ่มต้นการเติบโตของราคาหุ้น (Price Growth) ไว้ที่ <strong>0%</strong> เพื่อตัดความผันผวนของราคาหุ้นออก ทำให้เห็นตัวเลขเงินสดจากปันผลล้วนๆ โดยคำนวณปันผลสุทธิของแต่ละกองทุน (<strong>QQQI 15%</strong>, <strong>SPYI 12%</strong>, <strong>SCHD 3.5%</strong>) หลังหักภาษี ณ ที่จ่ายสหรัฐฯ 15% ตามเงินต้นจริงของแต่ละตัวในทุกเดือน
+      </p>
+      <p>
+        • ในแต่ละเดือน ยอดรวมถอนออก = <strong>หักใช้ส่วนตัว + หักส่ง DCA</strong> และ <strong>เงินสดเหลือทบต้นรวม = ปันผลสุทธิที่ได้เดือนนั้น - รวมยอดถอนออก</strong> โดยเงินสดที่เหลือจะถูกจัดสรรกลับไปซื้อเพิ่มใน <strong>QQQI</strong>, <strong>SPYI</strong> และ <strong>SCHD</strong> ตามสัดส่วนที่กำหนดไว้จริงทุกเดือน
+      </p>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * รหัส PIN เริ่มต้น (ตัวเลข 4-6 หลัก) สามารถแก้ไขตรงนี้ก่อนอัปโหลดขึ้น GitHub ได้เลย
+     */
+    const DEFAULT_PIN = '2569';
+    const STORAGE_PIN_KEY = 'knight_portfolio_pin_v1';
+    const STORAGE_STATE_KEY = 'knight_portfolio_state_v1';
+
+    /**
+     * ค่าเริ่มต้นตามแผนการลงทุนของ คุณไนท์ (โหมด Pure Dividend Cash Flow)
+     */
+    const DEFAULT_STATE = {
+      qqqiInit: 3000000,
+      qqqiYield: 15.0,
+      spyiInit: 2000000,
+      spyiYield: 12.0,
+      schdInit: 1000000,
+      schdYield: 3.5,
+      taxRate: 15,
+      priceGrowth: 0.0,
+      simMonths: 120,
+      personalCash: 25000,
+      stepUpCash: 0,
+      dcaStart: 5000,
+      stepUpDca: 1000,
+      dcaReturnRate: 10.0,
+      reinvestAlloc: {
+        qqqi: 50,
+        spyi: 33,
+        schd: 17,
+      },
+      alloc: {
+        qqqm: 30,
+        lly: 20,
+        gold: 20,
+        tsmc: 15,
+        googl: 15,
+      },
+      chartMode: 'cashflow',
+      tableMode: 'monthly',
+      filterQuery: '',
+    };
+
+    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let mainChartInstance = null;
+// ... existing code ... -->
