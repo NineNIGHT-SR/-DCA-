@@ -960,7 +960,7 @@
     /**
      * รหัส PIN เริ่มต้น (ตัวเลข 4-6 หลัก) สามารถแก้ไขตรงนี้ก่อนอัปโหลดขึ้น GitHub ได้เลย
      */
-    const DEFAULT_PIN = '2569';
+    const DEFAULT_PIN = '44527062';
     const STORAGE_PIN_KEY = 'knight_portfolio_pin_v1';
     const STORAGE_STATE_KEY = 'knight_portfolio_state_v1';
 
@@ -968,19 +968,19 @@
      * ค่าเริ่มต้นตามแผนการลงทุนของ คุณไนท์ (โหมด Pure Dividend Cash Flow)
      */
     const DEFAULT_STATE = {
-      qqqiInit: 3000000,
+      qqqiInit: 0,
       qqqiYield: 15.0,
-      spyiInit: 2000000,
+      spyiInit: 0,
       spyiYield: 12.0,
-      schdInit: 1000000,
+      schdInit: 0,
       schdYield: 3.5,
       taxRate: 15,
       priceGrowth: 0.0,
       simMonths: 120,
-      personalCash: 25000,
+      personalCash: 0,
       stepUpCash: 0,
       dcaStart: 5000,
-      stepUpDca: 1000,
+      stepUpDca: 0,
       dcaReturnRate: 10.0,
       reinvestAlloc: {
         qqqi: 50,
